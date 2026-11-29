@@ -19,9 +19,9 @@
 		"!src/**/*.test.tsx"
 	],
 	"bin": {
-		"nk-pglite-dev": "./dist/pglite/dev.js",
-		"nk-pg-migrate": "./dist/migrate-bin.js",
-		"nk-pg-fingerprint": "./dist/fingerprint-bin.js"
+		"nk-pglite-dev": "dist/pglite/dev.js",
+		"nk-pg-migrate": "dist/migrate-bin.js",
+		"nk-pg-fingerprint": "dist/fingerprint-bin.js"
 	},
 	"exports": {
 		".": {
