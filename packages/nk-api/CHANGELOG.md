@@ -1,5 +1,11 @@
 # @ingram-tech/nk-api
 
+## 0.4.1
+
+### Patch Changes
+
+- 2ce38e9: Dependency floors raised to current patch and minor releases.
+
 ## 0.4.0
 
 ### Minor Changes
