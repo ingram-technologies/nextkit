@@ -1,5 +1,11 @@
 # @ingram-tech/nk-themes
 
+## 0.3.1
+
+### Patch Changes
+
+- 2ce38e9: Dependency floors raised to current patch and minor releases.
+
 ## 0.3.0
 
 ### Minor Changes

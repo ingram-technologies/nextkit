@@ -1,5 +1,11 @@
 # @ingram-tech/nk-db
 
+## 2.6.3
+
+### Patch Changes
+
+- 2ce38e9: Dependency floors raised to current patch and minor releases.
+
 ## 2.6.2
 
 ### Patch Changes

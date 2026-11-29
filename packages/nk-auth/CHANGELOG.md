@@ -1,5 +1,19 @@
 # @ingram-tech/nk-auth
 
+## 0.30.0
+
+### Minor Changes
+
+- 2ce38e9: Better Auth 1.7.29: `better-auth` and every `@better-auth/*` peer are pinned to
+  exactly `1.7.29`. 1.7.16-1.7.29 change no table, so there is no chain delta and
+  no migration to run first; a site bumps nk-auth and sets its pins to `1.7.29`
+  (`nk doctor` fails until it does).
+
+### Patch Changes
+
+- Updated dependencies [2ce38e9]
+  - @ingram-tech/nk-db@2.6.3
+
 ## 0.29.0
 
 ### Minor Changes

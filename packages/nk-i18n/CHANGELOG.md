@@ -1,5 +1,11 @@
 # @ingram-tech/nk-i18n
 
+## 0.6.3
+
+### Patch Changes
+
+- 2ce38e9: Dependency floors raised to current patch and minor releases.
+
 ## 0.6.2
 
 ### Patch Changes
