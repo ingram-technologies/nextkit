@@ -87,16 +87,16 @@
 	"dependencies": {
 		"@ingram-tech/nk-db": "workspace:^",
 		"bcrypt": "^6.0.0",
-		"jose": "^6.2.12",
+		"jose": "^6.2.18",
 		"uqr": "^0.1.3",
-		"zod": "^4.6.4"
+		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
-		"@better-auth/cimd": "1.7.15",
-		"@better-auth/mcp": "1.7.15",
-		"@better-auth/oauth-provider": "1.7.15",
-		"@better-auth/passkey": "1.7.15",
-		"better-auth": "1.7.15",
+		"@better-auth/cimd": "1.7.29",
+		"@better-auth/mcp": "1.7.29",
+		"@better-auth/oauth-provider": "1.7.29",
+		"@better-auth/passkey": "1.7.29",
+		"better-auth": "1.7.29",
 		"next": "^15.0.0 || ^16.0.0",
 		"pg": "^8.13.0",
 		"react": "^18.0.0 || ^19.0.0"
@@ -125,20 +125,20 @@
 		}
 	},
 	"devDependencies": {
-		"@better-auth/cimd": "1.7.15",
-		"@better-auth/mcp": "1.7.15",
-		"@better-auth/oauth-provider": "1.7.15",
-		"@better-auth/passkey": "1.7.15",
+		"@better-auth/cimd": "1.7.29",
+		"@better-auth/mcp": "1.7.29",
+		"@better-auth/oauth-provider": "1.7.29",
+		"@better-auth/passkey": "1.7.29",
 		"@ingram-tech/nk-dev": "workspace:*",
 		"@types/bcrypt": "^6.0.0",
-		"@types/node": "^26.6.5",
+		"@types/node": "^26.6.11",
 		"@types/pg": "^8.23.1",
-		"@types/react": "^19.3.0",
-		"better-auth": "1.7.15",
-		"next": "^16.4.3",
+		"@types/react": "^19.3.3",
+		"better-auth": "1.7.29",
+		"next": "^16.4.6",
 		"pg": "^8.23.1",
 		"react": "^19.3.1",
 		"typescript": "^7.0.2",
-		"vitest": "^5.0.5"
+		"vitest": "^5.1.2"
 	}
 }

@@ -64,7 +64,7 @@
 	},
 	"dependencies": {
 		"id758": "^1.1.0",
-		"zod": "^4.6.4"
+		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
 		"@electric-sql/pglite": ">=0.5.0",
@@ -81,14 +81,14 @@
 		}
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "^0.5.12",
-		"@electric-sql/pglite-socket": "^0.2.15",
+		"@electric-sql/pglite": "^0.5.17",
+		"@electric-sql/pglite-socket": "^0.2.20",
 		"@ingram-tech/nk-dev": "workspace:*",
-		"@types/node": "^26.6.5",
+		"@types/node": "^26.6.11",
 		"@types/pg": "^8.23.1",
 		"drizzle-orm": "^0.45.4",
 		"pg": "^8.23.1",
 		"typescript": "^7.0.2",
-		"vitest": "^5.0.5"
+		"vitest": "^5.1.2"
 	}
 }

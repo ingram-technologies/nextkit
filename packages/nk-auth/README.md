@@ -142,7 +142,7 @@ const db = await createTestDb({
 
 `better-auth` and `@better-auth/*` move **only with nk-auth**, and a site pins
 them to the exact version nk-auth's `peerDependencies` names (currently
-`1.7.15`), never a range. That covers every `@better-auth/*` package a site
+`1.7.29`), never a range. That covers every `@better-auth/*` package a site
 declares (`passkey`, `mcp`, `oauth-provider`, `cimd`), since they peer on each
 other at the exact same version. `nk doctor` fails on a site whose pin differs, and on
 a range. The reason is the schema: a Better Auth version that changes a table
