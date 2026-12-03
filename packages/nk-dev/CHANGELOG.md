@@ -1,5 +1,15 @@
 # @ingram-tech/nk-dev
 
+## 0.28.0
+
+### Minor Changes
+
+- b518207: Every `nk` command takes `--help` (or `-h`, or `nk help <command>`) and prints its usage and options instead of running. Before, `nk init --help` scaffolded files and `nk doctor --fix --help` applied fixes. Commands that wrap a tool (`lint`, `knip`, `ast-grep`, `test`, `build`) print their own help, then the tool's.
+
+### Patch Changes
+
+- ad9548b: The guide points external systems at nk-auth's API keys (`apiKeys` / `readApiKey`), never a session.
+
 ## 0.27.0
 
 ### Minor Changes
