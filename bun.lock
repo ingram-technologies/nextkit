@@ -13,7 +13,7 @@
     },
     "packages/nk-api": {
       "name": "@ingram-tech/nk-api",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "dependencies": {
         "@hono/swagger-ui": "^0.6.2",
       },
@@ -32,7 +32,7 @@
     },
     "packages/nk-auth": {
       "name": "@ingram-tech/nk-auth",
-      "version": "0.29.0",
+      "version": "0.30.0",
       "dependencies": {
         "@ingram-tech/nk-db": "workspace:^",
         "bcrypt": "^6.0.0",
@@ -41,6 +41,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@better-auth/api-key": "1.7.29",
         "@better-auth/cimd": "1.7.29",
         "@better-auth/mcp": "1.7.29",
         "@better-auth/oauth-provider": "1.7.29",
@@ -58,6 +59,7 @@
         "vitest": "^5.1.2",
       },
       "peerDependencies": {
+        "@better-auth/api-key": "1.7.29",
         "@better-auth/cimd": "1.7.29",
         "@better-auth/mcp": "1.7.29",
         "@better-auth/oauth-provider": "1.7.29",
@@ -68,6 +70,7 @@
         "react": "^18.0.0 || ^19.0.0",
       },
       "optionalPeers": [
+        "@better-auth/api-key",
         "@better-auth/cimd",
         "@better-auth/mcp",
         "@better-auth/oauth-provider",
@@ -79,7 +82,7 @@
     },
     "packages/nk-billing": {
       "name": "@ingram-tech/nk-billing",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "stripe": "^23.2.0",
         "zod": "^4.6.7",
@@ -93,7 +96,7 @@
     },
     "packages/nk-blog": {
       "name": "@ingram-tech/nk-blog",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "dependencies": {
         "@ingram-tech/nk-seo": "workspace:^",
         "@mdx-js/mdx": "^3.1.1",
@@ -129,11 +132,11 @@
     },
     "packages/nk-db": {
       "name": "@ingram-tech/nk-db",
-      "version": "2.6.2",
+      "version": "2.6.3",
       "bin": {
-        "nk-pglite-dev": "./dist/pglite/dev.js",
-        "nk-pg-migrate": "./dist/migrate-bin.js",
-        "nk-pg-fingerprint": "./dist/fingerprint-bin.js",
+        "nk-pglite-dev": "dist/pglite/dev.js",
+        "nk-pg-migrate": "dist/migrate-bin.js",
+        "nk-pg-fingerprint": "dist/fingerprint-bin.js",
       },
       "dependencies": {
         "id758": "^1.1.0",
@@ -163,7 +166,7 @@
     },
     "packages/nk-dev": {
       "name": "@ingram-tech/nk-dev",
-      "version": "0.26.2",
+      "version": "0.27.0",
       "bin": {
         "nk": "bin/nk.js",
         "nextkit-format-staged": "bin/format-staged.mjs",
@@ -215,7 +218,7 @@
     },
     "packages/nk-i18n": {
       "name": "@ingram-tech/nk-i18n",
-      "version": "0.6.2",
+      "version": "0.6.3",
       "dependencies": {
         "intl-messageformat": "^12.2.1",
       },
@@ -273,7 +276,7 @@
     },
     "packages/nk-themes": {
       "name": "@ingram-tech/nk-themes",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@wrksz/themes": "^2.1.2",
       },
@@ -326,6 +329,8 @@
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
 
     "@babel/runtime": ["@babel/runtime@7.29.16", "", {}, "sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ=="],
+
+    "@better-auth/api-key": ["@better-auth/api-key@1.7.29", "", { "dependencies": { "zod": "^4.5.4" }, "peerDependencies": { "@better-auth/core": "^1.7.29", "@better-auth/utils": "^0.4.2 || ^0.5.0", "better-auth": "^1.7.29", "better-call": "~1.4.5" } }, "sha512-Bp05fupTRBuncuTRX6JrR9Tz0oT4pSpgRR9MN61KOZZlWiXD+dbs441mEfmOZ7m+ZY46N0AncU27+sufzvqu7g=="],
 
     "@better-auth/cimd": ["@better-auth/cimd@1.7.29", "", { "peerDependencies": { "@better-auth/core": "^1.7.29", "@better-auth/oauth-provider": "^1.7.29", "better-auth": "^1.7.29", "better-call": "~1.4.5" } }, "sha512-kQueKroaIksWq5mWmBVomLB18Lq/tzgVMqQgJZn84IaIN6L+BNiFfdt1qUZtcUsFnY0Fu3V0i8TQ0TtFF9gWig=="],
 

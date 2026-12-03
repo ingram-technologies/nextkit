@@ -30,4 +30,8 @@ export const SHIPPED_AUTH_CHAIN: ReadonlyArray<{ tag: string; hash: string }> = 
 		tag: "0005_uuid_ids",
 		hash: "f407ece1c59e8ab23df23ddc322d2739d03a84f1388fb81111d674662e4003de",
 	},
+	{
+		tag: "0006_api_key",
+		hash: "36379614b3d04bea7e5ce8ad4348a9a56fcd21975a050385225118f5b5277b8c",
+	},
 ];

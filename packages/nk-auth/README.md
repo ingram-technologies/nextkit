@@ -17,6 +17,7 @@ only `./client/passkey` imports it at runtime.
 | `createAuthPool` (`./pool`) | **deprecated** — alias of `createPool` from [`@ingram-tech/nk-db`](../nk-db); inject your app's shared pool instead |
 | `makeEmailSenders`, `makePasskeyOptions`, `passkeyOptionsForBaseUrl`, `uuidGenerateId` (`./`) | email hooks, passkeys (`passkeyOptionsForBaseUrl` derives `rpID`/`origin` from a single base URL), JS-minted UUIDv7 ids for a site that owns text-id auth tables (on the shipped chain, use `generateId: "uuid"`, see [§1](#1-apply-the-schema)) |
 | `mcpAuthServer`, `mcpDiscovery`, `loopbackClientsAsNative` (`./mcp`) | the site as an MCP authorization server (`@better-auth/mcp` + Client ID Metadata Documents), and its root discovery routes; see [MCP authorization server](#mcp-authorization-server) |
+| `apiKeys`, `readApiKey`, `ApiKeyIdentity` (`./api-keys`) | revocable, scoped API keys for external systems, verified by the site's API layer and never accepted as a session; see [API keys](#api-keys) |
 | `publicSessionIds`, `encodeSessionIds`, `publicAuthIds`, `authUserId`, `authOrganizationId`, `publicUserId` (`./`, `./server`) | Better Auth plugin putting user and organization ids in public form (`usr_…`, `org_…`) on Better Auth's own HTTP surface, `/organization/*` included, the same rewrite for `auth.api.*` results, and the one-id conversions to and from what `auth.api.*` takes; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "public ids" |
 | `sessionLifetime` (`./`) | Better Auth plugin capping a sliding session at `createdAt + maxAge`; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "Session lifetime" |
 | `bcryptPassword` (`./`) | **legacy only** — bcrypt verifier for apps with pre-existing bcrypt hashes. New apps omit it (Better Auth defaults to scrypt). See [Migrating bcrypt passwords to scrypt](#migrating-bcrypt-passwords-to-scrypt) |
@@ -77,7 +78,8 @@ nk-auth **owns its auth tables as its own migration chain** — the versioned SQ
 files it ships in `migrations/`, journaled separately from your app's `drizzle/`
 migrations. You don't copy anything in; you point the runner at the shipped
 folder. It creates Better Auth's tables (`user`, `session`, `account`,
-`verification`, `jwks`, `passkey` and the OAuth provider's `oauth*`), types
+`verification`, `jwks`, `passkey`, the OAuth provider's `oauth*` and the
+API key plugin's `apikey`), types
 every entity id and every column referencing one as `uuid` with a `uuidv7()`
 default (PostgreSQL 18), and puts **deny-all RLS** on all of them (Better Auth
 reaches them through its own privileged connection).
@@ -348,6 +350,94 @@ creates the 1.7 tables, so every connected client signs in once more. In order:
 
 Endpoints moved from `/auth/mcp/*` to `/auth/oauth2/*`, and `/auth/mcp/get-session`
 is gone: a resource server that introspected there verifies the JWT instead.
+
+## API keys
+
+An external system (an integrator's server, a script, an MCP client that
+cannot do OAuth) gets an API key: a revocable credential, scoped by the site,
+that is **not** a login session. `@ingram-tech/nk-auth/api-keys` is
+`@better-auth/api-key` set up that way:
+
+```ts
+// src/lib/auth.ts
+import { apiKeys } from "@ingram-tech/nk-auth/api-keys";
+import { bearer } from "better-auth/plugins";
+
+export const auth = betterAuth({
+	// ...
+	plugins: [
+		bearer({ requireSignature: true }), // session bearers, if the site has them
+		...apiKeys({ prefix: "fin_" }),
+	],
+});
+```
+
+Add `@better-auth/api-key` at the version nk-auth pins. The table is in the
+chain (`0006_api_key`), so `db:migrate` is the whole schema step.
+
+What the preset decides:
+
+- **A key is never a session.** The plugin's `enableSessionForAPIKeys` stays
+  off, so `getSession` and every `/auth/*` endpoint ignore a key: it cannot
+  change the email or password, delete the account or mint more keys. A
+  signed-only `bearer()` ignores it too (a key has no signature dot).
+- **A key belongs to a user** (`references: "user"`, `referenceId` a uuid
+  foreign key to `"user"(id)`, deleted with the user) and acts as that user.
+- **Hashed at rest**; `start` keeps the prefix plus six characters for display.
+- **No database rate limiting by default** (rate-limit at the edge; pass
+  `rateLimit` to turn it on). No expiry unless the creator asks, 365 days at
+  most (`keyExpiration` overrides).
+
+Resolve the caller in the site's API layer, before the session:
+
+```ts
+import { readApiKey } from "@ingram-tech/nk-auth/api-keys";
+
+const key = await readApiKey(auth, request.headers, { prefix: "fin_" });
+if (key.status === "invalid") return unauthorized(); // never fall through to cookies
+if (key.status === "valid") {
+	const { userId, email, metadata, permissions } = key.identity;
+	// act as userId, narrowed by metadata / permissions
+}
+// "absent": no key; resolve the session as usual
+```
+
+`readApiKey` takes `Authorization: Bearer <key>` only when the token starts
+with the prefix; anything else is `absent`. A key that does not verify
+(unknown, revoked, disabled, expired, rate-limited) is `invalid` with the
+plugin's error `code`. `userId` is the raw uuid: `publicUserId(userId, ids)`
+for the public form. Each verification writes the key's `updatedAt`, and an
+expired key is deleted when presented.
+
+**Scoping is the site's.** `metadata` (an organization, a read-only flag) and
+`permissions` (`{ invoices: ["read"] }`) only ever narrow what the user may
+do: re-check the user's access to whatever `metadata` names, since a signed-in
+user may set metadata on their own keys.
+
+Create keys server-side, from a settings page's action:
+
+```ts
+const { key, id, start } = await auth.api.createApiKey({
+	body: {
+		userId, // raw uuid (`authUserId(publicId, ids)`)
+		name: "Accounting export",
+		expiresIn: 60 * 60 * 24 * 90, // seconds
+		metadata: { organizationId },
+		permissions: { invoices: ["read"] },
+	},
+});
+// show `key` once; store nothing, the hash is in `apikey`
+```
+
+Pass no `headers` there: with headers the plugin treats the call as a client
+request and refuses `permissions`. Revoke with
+`auth.api.deleteApiKey({ body: { keyId }, headers })` or disable with
+`auth.api.updateApiKey({ body: { keyId, userId, enabled: false } })`.
+
+Better Auth also serves `/auth/api-key/{create,list,get,update,delete}` for
+the client (`apiKeyClient()` from `@better-auth/api-key/client`). They require
+a session, act only on the signed-in user's own keys, and refuse
+`permissions` and the rate-limit fields; `metadata` is accepted.
 
 ## 2. Configure the server
 

@@ -36,6 +36,13 @@
 			"when": 1795132800000,
 			"tag": "0005_uuid_ids",
 			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "7",
+			"when": 1796256000000,
+			"tag": "0006_api_key",
+			"breakpoints": true
 		}
 	]
 }

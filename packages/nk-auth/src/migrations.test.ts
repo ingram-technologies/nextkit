@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { apiKey } from "@better-auth/api-key";
 import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
 import { passkey } from "@better-auth/passkey";
@@ -49,11 +50,12 @@ const AUTH_TABLES = [
 	"jwks",
 	"passkey",
 	...OAUTH_TABLES,
+	"apikey",
 ];
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** The entity ids 0005 moves to uuid. Everything else stays text: provider
+/** The entity ids 0005 moves to uuid, and 0006's. Everything else stays text: provider
  *  subjects, credential ids, identifiers, tokens, client ids. */
 const UUID_COLUMNS = [
 	"user.id",
@@ -79,6 +81,8 @@ const UUID_COLUMNS = [
 	"oauthConsent.id",
 	"oauthConsent.userId",
 	"oauthClientAssertion.id",
+	"apikey.id",
+	"apikey.referenceId",
 ];
 
 /** The plugins whose tables the chain ships. A site adding another plugin with
@@ -96,6 +100,7 @@ const shippedTables = () =>
 			cimd({
 				fetchClientMetadataResource: () => Promise.reject(new Error("unused")),
 			}),
+			apiKey({ references: "user" }),
 		],
 	});
 
@@ -665,7 +670,9 @@ describe("0005_uuid_ids on a live database", () => {
 		const at = await bootAt0004();
 		try {
 			const { user, session } = await seed(at);
-			expect((await upgrade(at)).applied).toEqual(["0005_uuid_ids"]);
+			expect((await upgrade(at)).applied).toEqual(
+				SHIPPED_TAGS.slice(SHIPPED_TAGS.indexOf("0005_uuid_ids")),
+			);
 
 			for (const [table, column] of [
 				...UUID_COLUMNS.map((c) => c.split(".")),

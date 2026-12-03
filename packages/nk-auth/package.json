@@ -76,6 +76,10 @@
 			"types": "./dist/mcp.d.ts",
 			"import": "./dist/mcp.js"
 		},
+		"./api-keys": {
+			"types": "./dist/api-keys.d.ts",
+			"import": "./dist/api-keys.js"
+		},
 		"./migrations/*": "./migrations/*",
 		"./package.json": "./package.json"
 	},
@@ -92,6 +96,7 @@
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
+		"@better-auth/api-key": "1.7.29",
 		"@better-auth/cimd": "1.7.29",
 		"@better-auth/mcp": "1.7.29",
 		"@better-auth/oauth-provider": "1.7.29",
@@ -102,6 +107,9 @@
 		"react": "^18.0.0 || ^19.0.0"
 	},
 	"peerDependenciesMeta": {
+		"@better-auth/api-key": {
+			"optional": true
+		},
 		"@better-auth/cimd": {
 			"optional": true
 		},
@@ -125,6 +133,7 @@
 		}
 	},
 	"devDependencies": {
+		"@better-auth/api-key": "1.7.29",
 		"@better-auth/cimd": "1.7.29",
 		"@better-auth/mcp": "1.7.29",
 		"@better-auth/oauth-provider": "1.7.29",
