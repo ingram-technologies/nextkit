@@ -52,14 +52,16 @@ export const getDatabaseUrl = (
  * everything missing/invalid so a misconfigured site fails fast at startup
  * rather than at first query.
  */
+const invalidEnv = (error: z.ZodError): Error =>
+	new Error(
+		`@ingram-tech/nk-db: invalid environment — ${error.issues
+			.map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+			.join(", ")}`,
+	);
+
 export const dbEnv = (): DbEnv => {
 	const result = schema.safeParse(process.env);
-	if (!result.success) {
-		const issues = result.error.issues
-			.map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-			.join(", ");
-		throw new Error(`@ingram-tech/nk-db: invalid environment — ${issues}`);
-	}
+	if (!result.success) throw invalidEnv(result.error);
 	const connectionString = getDatabaseUrl();
 	if (!connectionString) {
 		throw new Error(
@@ -80,15 +82,9 @@ export const dbEnv = (): DbEnv => {
  * share of the server's connections, whichever url the pool dials.
  */
 export const poolMaxFromEnv = (): number | undefined => {
-	const result = schema.shape.DATABASE_POOL_MAX.safeParse(
-		process.env.DATABASE_POOL_MAX,
-	);
-	if (!result.success) {
-		throw new Error(
-			`@ingram-tech/nk-db: invalid environment — DATABASE_POOL_MAX: ${result.error.issues[0]?.message ?? "invalid"}`,
-		);
-	}
-	return result.data;
+	const result = schema.pick({ DATABASE_POOL_MAX: true }).safeParse(process.env);
+	if (!result.success) throw invalidEnv(result.error);
+	return result.data.DATABASE_POOL_MAX;
 };
 
 /** Whether a database connection string is present (degrade gracefully if not). */

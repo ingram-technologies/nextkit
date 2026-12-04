@@ -97,10 +97,9 @@ export const normalizeCaCert = (caCert: string | undefined): string | undefined 
  *
  * On Vercel Fluid / serverless, hold the pool on `globalThis` so warm
  * invocations reuse it instead of opening a connection per request (see the
- * app-side `src/lib/db.ts` pattern in docs/db-package.md). A remote pool is
- * registered with Vercel's `attachDatabasePool`, which keeps the instance alive
- * until idle clients close: a suspended instance's idle timer does not run, so
- * without it every warm instance pins its sockets. Off Vercel that is a no-op.
+ * app-side `src/lib/db.ts` pattern in docs/db-package.md). Remote pools register
+ * with Vercel's `attachDatabasePool` so idle clients close before an instance
+ * suspends (see the README).
  */
 export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	// Resolve the connection string WITHOUT throwing when it is simply absent.
@@ -127,50 +126,29 @@ export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	// production DATABASE_CA_CERT, and a local server speaks no TLS. The PGlite
 	// socket also ignores DATABASE_POOL_MAX: it serves one session. An explicit
 	// `config.max` in code still applies.
-	const max = config.max ?? (isPglite(url) ? 1 : (env?.poolMax ?? poolMaxFromEnv()));
-
-	const base: PoolConfig = {
-		...(max === undefined ? {} : { max }),
-		...(config.applicationName === undefined
-			? {}
-			: { application_name: config.applicationName }),
-	};
-
-	if (local) {
-		return new Pool({
-			...base,
-			...(config.idleTimeoutMillis === undefined
-				? {}
-				: { idleTimeoutMillis: config.idleTimeoutMillis }),
-			connectionString,
-		});
-	}
-	const idleTimeoutMillis = config.idleTimeoutMillis ?? REMOTE_IDLE_TIMEOUT_MS;
-	if (caCert) {
-		return attached(
-			new Pool({
-				...base,
-				idleTimeoutMillis,
-				connectionString,
-				ssl: { ca: caCert, rejectUnauthorized: true },
-			}),
-		);
-	}
-	const remote = new URL(connectionString);
-	remote.searchParams.delete("sslmode");
-	return attached(
-		new Pool({
-			...base,
-			idleTimeoutMillis,
-			connectionString: remote.toString(),
-			ssl: { rejectUnauthorized: false },
-		}),
-	);
+	const max = config.max ?? (isPglite(url) ? 1 : poolMaxFromEnv());
+	const pool = new Pool({
+		max,
+		application_name: config.applicationName,
+		idleTimeoutMillis:
+			config.idleTimeoutMillis ?? (local ? undefined : REMOTE_IDLE_TIMEOUT_MS),
+		...(local
+			? { connectionString }
+			: caCert
+				? { connectionString, ssl: { ca: caCert, rejectUnauthorized: true } }
+				: {
+						connectionString: withoutSslmode(connectionString),
+						ssl: { rejectUnauthorized: false },
+					}),
+	});
+	if (!local) attachDatabasePool(pool);
+	return pool;
 };
 
-const attached = (pool: Pool): Pool => {
-	attachDatabasePool(pool);
-	return pool;
+const withoutSslmode = (connectionString: string): string => {
+	const url = new URL(connectionString);
+	url.searchParams.delete("sslmode");
+	return url.toString();
 };
 
 /**
