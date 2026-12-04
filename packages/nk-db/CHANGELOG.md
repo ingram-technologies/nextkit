@@ -1,5 +1,11 @@
 # @ingram-tech/nk-db
 
+## 2.7.1
+
+### Patch Changes
+
+- 3075f02: `createPool` builds its pool in one place and reads `DATABASE_POOL_MAX` once; an invalid value reports in the same format as the rest of the environment. No behaviour change.
+
 ## 2.7.0
 
 ### Minor Changes
