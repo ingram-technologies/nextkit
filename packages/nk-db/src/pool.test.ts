@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createPool, normalizeCaCert, PGLITE_APPLICATION_NAME } from "./pool.js";
+import {
+	createPool,
+	normalizeCaCert,
+	PGLITE_APPLICATION_NAME,
+	REMOTE_IDLE_TIMEOUT_MS,
+} from "./pool.js";
 
 const ESCAPED =
 	"-----BEGIN CERTIFICATE-----\\nMIIAbc\\nDEF==\\n-----END CERTIFICATE-----\\n";
@@ -107,5 +112,70 @@ describe("createPool without a connection string", () => {
 		} finally {
 			if (saved !== undefined) process.env.DATABASE_URL = saved;
 		}
+	});
+});
+
+describe("createPool sizing", () => {
+	const REMOTE = "postgres://u:p@db.example.com:5432/app";
+
+	it("applies DATABASE_POOL_MAX to an explicit connection string", async () => {
+		process.env.DATABASE_POOL_MAX = "4";
+		try {
+			const pool = createPool({ connectionString: REMOTE });
+			expect(pool.options.max).toBe(4);
+			await pool.end();
+		} finally {
+			delete process.env.DATABASE_POOL_MAX;
+		}
+	});
+
+	it("lets an explicit max win over DATABASE_POOL_MAX", async () => {
+		process.env.DATABASE_POOL_MAX = "4";
+		try {
+			const pool = createPool({ connectionString: REMOTE, max: 2 });
+			expect(pool.options.max).toBe(2);
+			await pool.end();
+		} finally {
+			delete process.env.DATABASE_POOL_MAX;
+		}
+	});
+
+	it("rejects an invalid DATABASE_POOL_MAX instead of ignoring it", () => {
+		process.env.DATABASE_POOL_MAX = "lots";
+		try {
+			expect(() => createPool({ connectionString: REMOTE })).toThrow(
+				/DATABASE_POOL_MAX/,
+			);
+		} finally {
+			delete process.env.DATABASE_POOL_MAX;
+		}
+	});
+
+	it("closes idle remote clients quickly, keeps pg's default locally", async () => {
+		const remote = createPool({ connectionString: REMOTE });
+		const local = createPool({
+			connectionString: "postgresql://postgres:postgres@localhost:5432/postgres",
+		});
+		const tuned = createPool({ connectionString: REMOTE, idleTimeoutMillis: 1000 });
+		expect(remote.options.idleTimeoutMillis).toBe(REMOTE_IDLE_TIMEOUT_MS);
+		expect(local.options.idleTimeoutMillis).toBe(10000);
+		expect(tuned.options.idleTimeoutMillis).toBe(1000);
+		await Promise.all([remote.end(), local.end(), tuned.end()]);
+	});
+
+	it("registers remote pools with Vercel's idle-release hook, not local ones", async () => {
+		const remote = createPool({ connectionString: REMOTE });
+		const local = createPool({
+			connectionString: "postgresql://postgres:postgres@localhost:5432/postgres",
+		});
+		expect(remote.listenerCount("release")).toBe(1);
+		expect(local.listenerCount("release")).toBe(0);
+		await Promise.all([remote.end(), local.end()]);
+	});
+
+	it("passes applicationName through", async () => {
+		const named = createPool({ connectionString: REMOTE, applicationName: "auth" });
+		expect(named.options.application_name).toBe("auth");
+		await named.end();
 	});
 });

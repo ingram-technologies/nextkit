@@ -26,6 +26,13 @@ DATABASE_SSL=true         # accepted for compatibility but inert — TLS is deci
 DATABASE_POOL_MAX=5       # optional; keep small on serverless
 ```
 
+`DATABASE_POOL_MAX` caps every pool `createPool` builds, including one given its
+own `connectionString`; an explicit `max` in code wins. Remote pools close idle
+clients after 5 s (`idleTimeoutMillis` overrides) and are registered with
+Vercel's `attachDatabasePool`, so a Fluid instance releases its connections
+before it is suspended instead of pinning them (a no-op off Vercel). Pass
+`applicationName` to tell several pools in one process apart on the server.
+
 TLS is determined by the connection string and the CA cert, never by a flag: a
 local host (`127.0.0.1`/`localhost`) gets no TLS (local detection wins over a
 pulled `DATABASE_CA_CERT`), and the PGlite socket also gets a `max: 1` pool

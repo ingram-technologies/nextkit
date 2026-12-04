@@ -74,5 +74,22 @@ export const dbEnv = (): DbEnv => {
 	};
 };
 
+/**
+ * The validated DATABASE_POOL_MAX alone. `createPool` applies it even when the
+ * caller passes its own connection string: the cap is about the process's
+ * share of the server's connections, whichever url the pool dials.
+ */
+export const poolMaxFromEnv = (): number | undefined => {
+	const result = schema.shape.DATABASE_POOL_MAX.safeParse(
+		process.env.DATABASE_POOL_MAX,
+	);
+	if (!result.success) {
+		throw new Error(
+			`@ingram-tech/nk-db: invalid environment — DATABASE_POOL_MAX: ${result.error.issues[0]?.message ?? "invalid"}`,
+		);
+	}
+	return result.data;
+};
+
 /** Whether a database connection string is present (degrade gracefully if not). */
 export const isConfigured = (): boolean => getDatabaseUrl() !== undefined;

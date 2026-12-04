@@ -1,14 +1,36 @@
+import { attachDatabasePool } from "@vercel/functions/db-connections";
 import { Pool, type PoolConfig } from "pg";
-import { dbEnv, getDatabaseUrl } from "./keys.js";
+import { dbEnv, getDatabaseUrl, poolMaxFromEnv } from "./keys.js";
 
 export interface CreatePoolConfig {
 	/** Override the resolved connection string (defaults to the env contract). */
 	connectionString?: string;
 	/** PEM CA cert; when set, the server cert + hostname are verified. */
 	caCert?: string;
-	/** Pool size cap. Defaults to env DATABASE_POOL_MAX, or 1 for the PGlite socket. */
+	/**
+	 * Pool size cap. Defaults to env DATABASE_POOL_MAX (applied whether or not
+	 * `connectionString` is passed), or 1 for the PGlite socket.
+	 */
 	max?: number;
+	/**
+	 * How long an idle client stays open. Defaults to
+	 * {@link REMOTE_IDLE_TIMEOUT_MS} on a remote server, pg's 10 s locally.
+	 */
+	idleTimeoutMillis?: number;
+	/**
+	 * `application_name` the server sees for this pool's connections, so a
+	 * process with several pools can tell them apart in `pg_stat_activity` or
+	 * a pooler's `SHOW CLIENTS`. One set in the url wins.
+	 */
+	applicationName?: string;
 }
+
+/**
+ * Idle timeout for remote pools. Short, because a serverless instance that
+ * goes quiet should hand its connections back to the server rather than pin
+ * them until it is reaped.
+ */
+export const REMOTE_IDLE_TIMEOUT_MS = 5000;
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
@@ -75,7 +97,10 @@ export const normalizeCaCert = (caCert: string | undefined): string | undefined 
  *
  * On Vercel Fluid / serverless, hold the pool on `globalThis` so warm
  * invocations reuse it instead of opening a connection per request (see the
- * app-side `src/lib/db.ts` pattern in docs/db-package.md).
+ * app-side `src/lib/db.ts` pattern in docs/db-package.md). A remote pool is
+ * registered with Vercel's `attachDatabasePool`, which keeps the instance alive
+ * until idle clients close: a suspended instance's idle timer does not run, so
+ * without it every warm instance pins its sockets. Off Vercel that is a no-op.
  */
 export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	// Resolve the connection string WITHOUT throwing when it is simply absent.
@@ -102,27 +127,50 @@ export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	// production DATABASE_CA_CERT, and a local server speaks no TLS. The PGlite
 	// socket also ignores DATABASE_POOL_MAX: it serves one session. An explicit
 	// `config.max` in code still applies.
-	const max = config.max ?? (isPglite(url) ? 1 : env?.poolMax);
+	const max = config.max ?? (isPglite(url) ? 1 : (env?.poolMax ?? poolMaxFromEnv()));
 
-	const base: PoolConfig = max === undefined ? {} : { max };
+	const base: PoolConfig = {
+		...(max === undefined ? {} : { max }),
+		...(config.applicationName === undefined
+			? {}
+			: { application_name: config.applicationName }),
+	};
 
 	if (local) {
-		return new Pool({ ...base, connectionString });
-	}
-	if (caCert) {
 		return new Pool({
 			...base,
+			...(config.idleTimeoutMillis === undefined
+				? {}
+				: { idleTimeoutMillis: config.idleTimeoutMillis }),
 			connectionString,
-			ssl: { ca: caCert, rejectUnauthorized: true },
 		});
+	}
+	const idleTimeoutMillis = config.idleTimeoutMillis ?? REMOTE_IDLE_TIMEOUT_MS;
+	if (caCert) {
+		return attached(
+			new Pool({
+				...base,
+				idleTimeoutMillis,
+				connectionString,
+				ssl: { ca: caCert, rejectUnauthorized: true },
+			}),
+		);
 	}
 	const remote = new URL(connectionString);
 	remote.searchParams.delete("sslmode");
-	return new Pool({
-		...base,
-		connectionString: remote.toString(),
-		ssl: { rejectUnauthorized: false },
-	});
+	return attached(
+		new Pool({
+			...base,
+			idleTimeoutMillis,
+			connectionString: remote.toString(),
+			ssl: { rejectUnauthorized: false },
+		}),
+	);
+};
+
+const attached = (pool: Pool): Pool => {
+	attachDatabasePool(pool);
+	return pool;
 };
 
 /**
