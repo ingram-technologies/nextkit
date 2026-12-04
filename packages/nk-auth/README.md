@@ -396,7 +396,7 @@ import { readApiKey } from "@ingram-tech/nk-auth/api-keys";
 const key = await readApiKey(auth, request.headers, { prefix: "fin_" });
 if (key.status === "invalid") return unauthorized(); // never fall through to cookies
 if (key.status === "valid") {
-	const { userId, email, metadata, permissions } = key.identity;
+	const { userId, metadata, permissions } = key.identity;
 	// act as userId, narrowed by metadata / permissions
 }
 // "absent": no key; resolve the session as usual
@@ -406,8 +406,11 @@ if (key.status === "valid") {
 with the prefix; anything else is `absent`. A key that does not verify
 (unknown, revoked, disabled, expired, rate-limited) is `invalid` with the
 plugin's error `code`. `userId` is the raw uuid: `publicUserId(userId, ids)`
-for the public form. Each verification writes the key's `updatedAt`, and an
-expired key is deleted when presented.
+for the public form; the user is not read (the key cascades with it), so a
+site that needs the email looks it up. Each verification is three round trips:
+the plugin's select by key hash, then two updates of the key row (`lastRequest`,
+`updatedAt`) that no plugin option skips in database storage, so `lastRequest`
+is an exact "last used". An expired key is deleted when presented.
 
 **Scoping is the site's.** `metadata` (an organization, a read-only flag) and
 `permissions` (`{ invoices: ["read"] }`) only ever narrow what the user may

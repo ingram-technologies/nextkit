@@ -52,9 +52,9 @@ export const apiKeys = (
 /** The key that authenticated a request, and the user it acts as. */
 export interface ApiKeyIdentity {
 	keyId: string;
-	/** The owning user's raw uuid (`authUserId` / `publicUserId` convert). */
+	/** The owning user's raw uuid (`authUserId` / `publicUserId` convert). The
+	 *  user is not read: the key row cascades with it, so it exists. */
 	userId: string;
-	email: string;
 	name: string | null;
 	/** What the key may do, set server-side at creation. Narrows, never widens. */
 	permissions: Record<string, string[]> | null;
@@ -79,11 +79,6 @@ interface ApiKeyAuth {
 	api: {
 		verifyApiKey: (context: { body: { key: string } }) => Promise<unknown>;
 	};
-	$context: Promise<{
-		internalAdapter: {
-			findUserById: (id: string) => Promise<{ id: string; email: string } | null>;
-		};
-	}>;
 }
 
 const verified = z.object({
@@ -108,8 +103,11 @@ const BEARER = /^bearer\s+(\S+)\s*$/i;
  * Resolves `Authorization: Bearer <key>` to the key's identity, server-side,
  * with no session. A key carries its `metadata` and `permissions`; scoping
  * (organization, read-only) is the caller's job and only ever narrows what the
- * user may do. Verification writes the key's row (`updatedAt`, and the
- * counters when rate limiting or `remaining` is on) and deletes an expired key.
+ * user may do. Three round trips: the plugin selects the key by hash, then
+ * writes `lastRequest` and `updatedAt` (plus the counters when rate limiting or
+ * `remaining` is on) in two autocommit updates, and deletes an expired key. No
+ * plugin option skips those writes in database storage (`deferUpdates` only
+ * defers secondary-storage writes), so `lastRequest` is exact.
  */
 export const readApiKey = async (
 	auth: ApiKeyAuth,
@@ -126,16 +124,11 @@ export const readApiKey = async (
 	if (!valid || !key || key.enabled === false) {
 		return { status: "invalid", code: error?.code ?? "INVALID_API_KEY" };
 	}
-	const user = await (
-		await auth.$context
-	).internalAdapter.findUserById(key.referenceId);
-	if (!user) return { status: "invalid", code: "INVALID_REFERENCE_ID_FROM_API_KEY" };
 	return {
 		status: "valid",
 		identity: {
 			keyId: key.id,
-			userId: user.id,
-			email: user.email,
+			userId: key.referenceId,
 			name: key.name ?? null,
 			permissions: key.permissions ?? null,
 			metadata: key.metadata ?? null,

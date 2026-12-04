@@ -23,6 +23,33 @@ const makeAuth = (database: TestDb["pool"]) =>
 		plugins: [bearer({ requireSignature: true }), ...apiKeys({ prefix: PREFIX })],
 	});
 
+/** The pool, recording every statement Kysely sends through a checked-out client. */
+const countingPool = (pool: TestDb["pool"], statements: string[]): TestDb["pool"] =>
+	new Proxy(pool, {
+		get(target, prop) {
+			if (prop !== "connect") return Reflect.get(target, prop, target);
+			return async () => {
+				const client = await target.connect();
+				return new Proxy(client, {
+					get(inner, key) {
+						const value = Reflect.get(inner, key, inner);
+						if (key !== "query" || typeof value !== "function")
+							return value;
+						return (...args: unknown[]) => {
+							const [query] = args;
+							statements.push(
+								typeof query === "string"
+									? query
+									: String(Reflect.get(Object(query), "text")),
+							);
+							return Reflect.apply(value, inner, args);
+						};
+					},
+				});
+			};
+		},
+	});
+
 let db: TestDb;
 let auth: ReturnType<typeof makeAuth>;
 let userId: string;
@@ -107,7 +134,6 @@ describe("readApiKey", () => {
 			identity: {
 				keyId: created.id,
 				userId,
-				email: "ada@acme.test",
 				name: "integrator",
 				permissions: { invoices: ["read"] },
 				metadata: { organizationId: "org_1", readOnly: true },
@@ -174,11 +200,39 @@ describe("readApiKey", () => {
 		]);
 	});
 
-	it("writes updatedAt on each verification but no rate-limit counters", async () => {
+	it("is invalid once its user is gone: the key row cascades", async () => {
+		const other = await auth.api.signUpEmail({
+			body: {
+				name: "Bo",
+				email: "bo@acme.test",
+				password: "correct-horse-battery",
+			},
+		});
+		const created = await create({ userId: other.user.id });
+		await db.pool.query(`delete from "user" where id = $1`, [other.user.id]);
+		expect(
+			await readApiKey(auth, bearerHeaders(created.key), { prefix: PREFIX }),
+		).toEqual({ status: "invalid", code: "INVALID_API_KEY" });
+	});
+
+	it("costs three statements: the key by hash and two row updates, no user read", async () => {
 		const created = await create();
 		const before = await rowOf(created.id);
-		await readApiKey(auth, bearerHeaders(created.key), { prefix: PREFIX });
+		const statements: string[] = [];
+		const counted = makeAuth(countingPool(db.pool, statements));
+		const verify = () =>
+			readApiKey(counted, bearerHeaders(created.key), { prefix: PREFIX });
+		await verify(); // a fresh instance introspects the schema once
+		statements.length = 0;
+		expect((await verify()).status).toBe("valid");
+		expect(statements.map((sql) => sql.split(" ")[0])).toEqual([
+			"select",
+			"update",
+			"update",
+		]);
+		expect(statements.every((sql) => sql.includes('"apikey"'))).toBe(true);
 		const after = await rowOf(created.id);
+		expect(after?.lastRequest).toBeInstanceOf(Date);
 		expect(after?.updatedAt.getTime()).toBeGreaterThan(
 			before?.updatedAt.getTime() ?? Infinity,
 		);
