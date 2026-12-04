@@ -58,6 +58,25 @@ const isPglite = (url: URL | undefined): boolean =>
 	isLocal(url) &&
 	url?.searchParams.get("application_name") === PGLITE_APPLICATION_NAME;
 
+/** Whether the process is a test runner (Vitest sets VITEST; others NODE_ENV). */
+const isTestRuntime = (): boolean =>
+	process.env.VITEST === "true" || process.env.NODE_ENV === "test";
+
+/**
+ * Under a test runner, refuse a pool on anything but this machine. Integration
+ * tests insert and delete freely, so a stray DATABASE_URL (a pulled production
+ * .env) must fail at construction, before a query reaches real rows. A url
+ * with no host is a unix socket, which is local too.
+ */
+const assertLocalInTests = (url: URL | undefined): void => {
+	if (!isTestRuntime() || isLocal(url) || url?.hostname === "") return;
+	const shown = url ? new URL(url) : undefined;
+	if (shown?.password) shown.password = "***";
+	throw new Error(
+		`@ingram-tech/nk-db: refusing a pool on ${shown?.host ?? "an unparseable url"} under a test runner; tests may only use a local database. Got: ${shown?.toString() ?? "(not shown)"}`,
+	);
+};
+
 /**
  * Un-escape a PEM CA cert that arrived with literal `\n` instead of real
  * newlines. A multiline secret survives intact in the app's runtime env (e.g.
@@ -99,7 +118,7 @@ export const normalizeCaCert = (caCert: string | undefined): string | undefined 
  * invocations reuse it instead of opening a connection per request (see the
  * app-side `src/lib/db.ts` pattern in docs/db-package.md). Remote pools register
  * with Vercel's `attachDatabasePool` so idle clients close before an instance
- * suspends (see the README).
+ * suspends (see the README). Under a test runner, a remote url throws.
  */
 export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	// Resolve the connection string WITHOUT throwing when it is simply absent.
@@ -121,6 +140,7 @@ export const createPool = (config: CreatePoolConfig = {}): Pool => {
 	}
 	const caCert = normalizeCaCert(config.caCert ?? env?.caCert);
 	const url = parseUrl(connectionString);
+	assertLocalInTests(url);
 	const local = isLocal(url);
 	// Local wins over the env: a pulled .env (e.g. `vercel env pull`) carries the
 	// production DATABASE_CA_CERT, and a local server speaks no TLS. The PGlite

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createPool,
 	normalizeCaCert,
@@ -9,6 +9,16 @@ import {
 const ESCAPED =
 	"-----BEGIN CERTIFICATE-----\\nMIIAbc\\nDEF==\\n-----END CERTIFICATE-----\\n";
 const REAL = "-----BEGIN CERTIFICATE-----\nMIIAbc\nDEF==\n-----END CERTIFICATE-----\n";
+
+// These tests build remote pools on purpose (construction opens no socket), so
+// they run as a non-test process; the guard's own tests restore the runner env.
+beforeEach(() => {
+	vi.stubEnv("VITEST", "");
+	vi.stubEnv("NODE_ENV", "production");
+});
+afterEach(() => {
+	vi.unstubAllEnvs();
+});
 
 describe("normalizeCaCert", () => {
 	it("un-escapes literal \\n (the `vercel env pull` / dotenv form) to real newlines", () => {
@@ -118,9 +128,6 @@ describe("createPool without a connection string", () => {
 describe("createPool sizing", () => {
 	const REMOTE = "postgres://u:p@db.example.com:5432/app";
 	const LOCAL = "postgresql://postgres:postgres@localhost:5432/postgres";
-	afterEach(() => {
-		vi.unstubAllEnvs();
-	});
 
 	it("applies DATABASE_POOL_MAX to an explicit connection string", async () => {
 		vi.stubEnv("DATABASE_POOL_MAX", "4");
@@ -165,5 +172,37 @@ describe("createPool sizing", () => {
 		const named = createPool({ connectionString: REMOTE, applicationName: "auth" });
 		expect(named.options.application_name).toBe("auth");
 		await named.end();
+	});
+});
+
+describe("createPool under a test runner", () => {
+	beforeEach(() => {
+		vi.stubEnv("VITEST", "true");
+	});
+
+	it("refuses a remote url, without echoing its password", () => {
+		expect(() =>
+			createPool({
+				connectionString: "postgres://u:hunter2@db.example.com:5432/app",
+			}),
+		).toThrow(/refusing a pool on db\.example\.com:5432(?!.*hunter2)/);
+	});
+
+	it("refuses a remote url under NODE_ENV=test alone", () => {
+		vi.stubEnv("VITEST", "");
+		vi.stubEnv("NODE_ENV", "test");
+		expect(() =>
+			createPool({ connectionString: "postgres://u:p@db.example.com:5432/app" }),
+		).toThrow(/refusing a pool/);
+	});
+
+	it.each([
+		"postgresql://postgres:postgres@127.0.0.1:5432/postgres",
+		"postgresql://postgres:postgres@localhost:5432/postgres",
+		"postgresql://postgres:postgres@[::1]:5432/postgres",
+		"postgresql:///postgres?host=/var/run/postgresql",
+	])("accepts the local url %s", async (connectionString) => {
+		const pool = createPool({ connectionString });
+		await pool.end();
 	});
 });

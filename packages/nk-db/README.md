@@ -33,6 +33,10 @@ Vercel's `attachDatabasePool`, so a Fluid instance releases its connections
 before it is suspended instead of pinning them (a no-op off Vercel). Pass
 `applicationName` to tell several pools in one process apart on the server.
 
+Under a test runner (`VITEST=true` or `NODE_ENV=test`) `createPool` refuses any
+url that is not on this machine, so a pulled production `.env` can never point
+integration tests at real data. It throws at construction, before a connection.
+
 TLS is determined by the connection string and the CA cert, never by a flag: a
 local host (`127.0.0.1`/`localhost`) gets no TLS (local detection wins over a
 pulled `DATABASE_CA_CERT`), and the PGlite socket also gets a `max: 1` pool
