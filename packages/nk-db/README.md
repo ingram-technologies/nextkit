@@ -154,6 +154,13 @@ timestamp to clear; raising that entry's `when` in `meta/_journal.json` fixes it
 without touching the `.sql`, so the hash every database recorded stays valid.
 `--status` reports the same thing before you deploy.
 
+Each pending migration commits in its own transaction, where drizzle's
+migrator wraps the whole pending set in one. Postgres refuses an enum value in
+the transaction that added it (`55P04`, "unsafe use of new value"), so one
+migration that adds a value and a later one that uses it now apply in the same
+run. A failure rolls back only the failing migration; the ones before it stay
+applied and recorded.
+
 The same surface is available programmatically:
 `runMigrations` / `inspectMigrations` / `baselineMigrations` from
 `@ingram-tech/nk-db/migrate`.

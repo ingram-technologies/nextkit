@@ -2,8 +2,9 @@
 // recurring pains with `drizzle-kit migrate`:
 //
 //   1. It swallows the real database error and exits 1 opaquely ("applying
-//      migrations..." then nothing). {@link runMigrations} uses drizzle-orm's
-//      own migrator, so a failing statement throws the actual Postgres error.
+//      migrations..." then nothing). {@link runMigrations} applies drizzle's
+//      own migration files itself, so a failing statement throws the actual
+//      Postgres error, and each migration commits in its own transaction.
 //   2. When a DB's migration journal drifts from the `drizzle/` files — the
 //      classic "built via db:push, or the 0000 baseline was regenerated" case —
 //      the migrator blindly replays 0000 and dies with a confusing
@@ -345,7 +346,8 @@ const MIGRATE_LOCK_CLASS = 0x6e6b_6462; // "nkdb"
 const MIGRATE_LOCK_ID = 1;
 
 /**
- * Apply pending migrations with the real drizzle-orm migrator. Runs a drift
+ * Apply pending migrations, each in its own transaction, recording journal
+ * rows byte-compatible with drizzle's migrator. Runs a drift
  * pre-flight first and throws {@link MigrationDriftError} (not a confusing
  * `already exists`) when the journal is out of sync, and a
  * {@link MigrationOrderError} when the chain contains a migration the migrator
@@ -382,13 +384,37 @@ export const runMigrations = async (
 			if (status.unreachable.length > 0) throw new MigrationOrderError(status);
 			if (status.pending.length === 0) return { applied: [] };
 
-			const { drizzle } = await import("drizzle-orm/node-postgres");
-			const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-			await migrate(drizzle(client), {
-				migrationsFolder: folder,
-				migrationsTable: table,
-				migrationsSchema: schema,
-			});
+			// One transaction per migration, not drizzle's one for the whole
+			// pending set: Postgres refuses a new enum value in the transaction
+			// that added it (55P04), so a migration that adds a value and a later
+			// one that uses it only apply when each commits on its own.
+			const { readMigrationFiles } = await import("drizzle-orm/migrator");
+			const key = (m: { hash: string; folderMillis: number }) =>
+				`${m.folderMillis}:${m.hash}`;
+			const pending = new Set(status.pending.map(key));
+			const journal = qualified(schema, table);
+			await client.query(
+				`create schema if not exists "${schema.replace(/"/g, '""')}"`,
+			);
+			await client.query(
+				`create table if not exists ${journal} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)`,
+			);
+			for (const migration of readMigrationFiles({ migrationsFolder: folder })) {
+				if (!pending.has(key(migration))) continue;
+				await client.query("begin");
+				try {
+					for (const statement of migration.sql)
+						await client.query(statement);
+					await client.query(
+						`insert into ${journal} ("hash", "created_at") values ($1, $2)`,
+						[migration.hash, migration.folderMillis],
+					);
+					await client.query("commit");
+				} catch (error) {
+					await client.query("rollback").catch(() => {});
+					throw error;
+				}
+			}
 			return { applied: status.pending.map((m) => m.tag) };
 		} finally {
 			await client

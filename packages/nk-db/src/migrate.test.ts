@@ -66,10 +66,8 @@ const q = async <R extends Record<string, unknown>>(
 
 // The PGlite socket server is reliable as exactly one instance + one connection
 // for the file's lifetime (repeated WASM instances and connection churn both
-// destabilise it). So the suite shares ONE pool, and only the apply test invokes
-// drizzle's migrator — the drift and baseline tests deliberately exercise paths
-// that don't (drift throws in pre-flight; baseline + no-op short-circuits before
-// migrate()). Plain SQL on the shared connection between tests is fine.
+// destabilise it). So the suite shares ONE pool; plain SQL on the shared
+// connection between tests is fine.
 beforeAll(async () => {
 	dir = mkdtempSync(join(tmpdir(), "nk-migrate-"));
 	writeMigrations(dir, [
@@ -141,6 +139,38 @@ describe("runMigrations", () => {
 		expect(status.unreachable).toEqual([]);
 		expect(status.journalIssues).toEqual([]);
 		expect(status.recorded).toHaveLength(2);
+	});
+
+	it("commits each migration on its own, so a later one can use an enum value an earlier one added", async () => {
+		const enumDir = mkdtempSync(join(tmpdir(), "nk-migrate-enum-"));
+		try {
+			// A type created in the same transaction is exempt from 55P04, so it
+			// predates the run, as it does on a live database.
+			await q("drop type if exists mood");
+			await q("create type mood as enum ('ok')");
+			writeMigrations(enumDir, [
+				{
+					tag: "0000_add",
+					when: 1000,
+					sql: "ALTER TYPE mood ADD VALUE 'great';",
+				},
+				{
+					tag: "0001_use",
+					when: 2000,
+					sql: "CREATE TABLE c (m mood);\n--> statement-breakpoint\nINSERT INTO c VALUES ('great');",
+				},
+			]);
+			const result = await runMigrations({ pool, migrationsFolder: enumDir });
+			expect(result.applied).toEqual(["0000_add", "0001_use"]);
+			expect(await tables()).toEqual(["c"]);
+			expect(
+				(await inspectMigrations({ pool, migrationsFolder: enumDir })).pending,
+			).toEqual([]);
+		} finally {
+			await q("drop table if exists c");
+			await q("drop type if exists mood");
+			rmSync(enumDir, { recursive: true, force: true });
+		}
 	});
 });
 
