@@ -1,5 +1,11 @@
 # @ingram-tech/nk-db
 
+## 2.9.0
+
+### Minor Changes
+
+- d065646: `runMigrations` / `nk-pg-migrate` commit each pending migration in its own transaction, so a migration can use an enum value an earlier pending one added (Postgres 55P04).
+
 ## 2.8.0
 
 ### Minor Changes
