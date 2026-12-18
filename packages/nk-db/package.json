@@ -63,7 +63,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@vercel/functions": "^3.13.0",
+		"@vercel/functions": "^4.0.5",
 		"id758": "^1.1.0",
 		"zod": "^4.6.7"
 	},
