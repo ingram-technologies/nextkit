@@ -1,5 +1,5 @@
 import { attachDatabasePool } from "@vercel/functions/db-connections";
-import { Pool, type PoolConfig } from "pg";
+import { Pool } from "pg";
 import { dbEnv, getDatabaseUrl, poolMaxFromEnv } from "./keys.js";
 
 export interface CreatePoolConfig {
