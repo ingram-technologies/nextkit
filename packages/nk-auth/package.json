@@ -91,7 +91,7 @@
 	"dependencies": {
 		"@ingram-tech/nk-db": "workspace:^",
 		"bcrypt": "^6.0.0",
-		"jose": "^6.2.18",
+		"jose": "^6.3.1",
 		"uqr": "^0.1.3",
 		"zod": "^4.6.7"
 	},
@@ -140,14 +140,14 @@
 		"@better-auth/passkey": "1.7.29",
 		"@ingram-tech/nk-dev": "workspace:*",
 		"@types/bcrypt": "^6.0.0",
-		"@types/node": "^26.6.11",
+		"@types/node": "^26.6.12",
 		"@types/pg": "^8.23.1",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"better-auth": "1.7.29",
-		"next": "^16.4.6",
+		"next": "^16.5.3",
 		"pg": "^8.23.1",
 		"react": "^19.3.1",
-		"typescript": "^7.0.2",
+		"typescript": "^7.1.2",
 		"vitest": "^5.1.2"
 	}
 }
