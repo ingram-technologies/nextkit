@@ -1,5 +1,11 @@
 # @ingram-tech/nk-i18n
 
+## 0.6.4
+
+### Patch Changes
+
+- b17cde8: Raise runtime dependency floors to their latest compatible releases: `@hono/swagger-ui` 0.6.3, `jose` 6.3.1, `stripe` 23.4.0, `@vercel/functions` 3.13.0, `intl-messageformat` 12.2.2.
+
 ## 0.6.3
 
 ### Patch Changes

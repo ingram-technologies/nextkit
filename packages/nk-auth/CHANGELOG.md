@@ -1,5 +1,22 @@
 # @ingram-tech/nk-auth
 
+## 0.33.0
+
+### Minor Changes
+
+- ce99419: Better Auth 1.7.31: `better-auth` and every `@better-auth/*` peer are pinned to
+  exactly `1.7.31`. 1.7.30-1.7.31 change no Postgres table, so there is no chain
+  delta and no migration to run first; a site bumps nk-auth and sets its pins to
+  `1.7.31` (`nk doctor` fails until it does). New RS256/PS256 JWT keys now default
+  to 3072-bit moduli; existing keys keep working.
+
+### Patch Changes
+
+- b17cde8: Raise runtime dependency floors to their latest compatible releases: `@hono/swagger-ui` 0.6.3, `jose` 6.3.1, `stripe` 23.4.0, `@vercel/functions` 3.13.0, `intl-messageformat` 12.2.2.
+- Updated dependencies [b17cde8]
+- Updated dependencies [35d70fa]
+  - @ingram-tech/nk-db@2.9.1
+
 ## 0.32.0
 
 ### Minor Changes

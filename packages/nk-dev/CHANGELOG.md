@@ -1,5 +1,11 @@
 # @ingram-tech/nk-dev
 
+## 0.29.0
+
+### Minor Changes
+
+- 3fab9d6: Toolchain bump: oxfmt 0.83, oxlint 1.98, oxlint-tsgolint 7.1, knip 6.56, jsdom 31.3, ast-grep 0.51.4.
+
 ## 0.28.0
 
 ### Minor Changes

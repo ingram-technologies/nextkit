@@ -1,5 +1,12 @@
 # @ingram-tech/nk-db
 
+## 2.9.1
+
+### Patch Changes
+
+- b17cde8: Raise runtime dependency floors to their latest compatible releases: `@hono/swagger-ui` 0.6.3, `jose` 6.3.1, `stripe` 23.4.0, `@vercel/functions` 3.13.0, `intl-messageformat` 12.2.2.
+- 35d70fa: `@vercel/functions` 4 (its only break is a Node.js 22 minimum, which every supported runtime already meets).
+
 ## 2.9.0
 
 ### Minor Changes

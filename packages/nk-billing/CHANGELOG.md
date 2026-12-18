@@ -1,5 +1,11 @@
 # @ingram-tech/nk-billing
 
+## 0.5.1
+
+### Patch Changes
+
+- b17cde8: Raise runtime dependency floors to their latest compatible releases: `@hono/swagger-ui` 0.6.3, `jose` 6.3.1, `stripe` 23.4.0, `@vercel/functions` 3.13.0, `intl-messageformat` 12.2.2.
+
 ## 0.5.0
 
 ### Minor Changes
