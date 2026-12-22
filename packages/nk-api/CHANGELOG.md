@@ -1,5 +1,11 @@
 # @ingram-tech/nk-api
 
+## 0.5.1
+
+### Patch Changes
+
+- f48e8c4: Dependency refresh: oxlint 1.99, knip 6.57 (nk-dev toolchain), @vercel/functions 4.0.7 (nk-db), @hono/swagger-ui 0.6.4 (nk-api).
+
 ## 0.5.0
 
 ### Minor Changes

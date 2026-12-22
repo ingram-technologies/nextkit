@@ -1,5 +1,11 @@
 # @ingram-tech/nk-i18n
 
+## 0.7.1
+
+### Patch Changes
+
+- e0e97b1: intl-messageformat 13 (its major only breaks `@formatjs/ts-transformer`, which nk-i18n does not use).
+
 ## 0.7.0
 
 ### Minor Changes
