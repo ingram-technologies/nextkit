@@ -1,9 +1,11 @@
 // Server-safe entry — no React. Client hooks live at "@ingram-tech/nk-i18n/client".
 export {
+	createDynamicT,
 	createT,
 	type CreateTOptions,
 	defineI18nScope,
 	defineMessages,
+	type DynamicTranslator,
 	type I18nScope,
 	type LocalizedString,
 	type Messages,

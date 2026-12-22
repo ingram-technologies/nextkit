@@ -8,5 +8,5 @@ export const FORMATTER = {
 	name: "oxc",
 	write: ["oxfmt", ["--write", "."]],
 	checkFormat: ["oxfmt", ["--check", "."]],
-	lint: ["oxlint", []],
+	lint: ["oxlint", ["--report-unused-disable-directives"]],
 };

@@ -93,14 +93,15 @@ describe("assertAuthChainApplied", () => {
 			(error: unknown) => error,
 		);
 		expect(failure).toBeInstanceOf(AuthChainNotAppliedError);
+		if (!(failure instanceof AuthChainNotAppliedError)) return;
 		// The lagging database holds idx 0-1; everything the package ships after
 		// that is pending, in chain order.
-		expect((failure as AuthChainNotAppliedError).pending).toEqual(
+		expect(failure.pending).toEqual(
 			shippedJournal()
 				.entries.filter((entry) => entry.idx >= 2)
 				.map((entry) => entry.tag),
 		);
-		expect((failure as Error).message).toContain("nk-pg-migrate");
+		expect(failure.message).toContain("nk-pg-migrate");
 	});
 
 	it("skips a database that never records the chain (a site owning its own baseline)", async () => {

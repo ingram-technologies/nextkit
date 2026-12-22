@@ -49,16 +49,26 @@ const elementNameOf = (attributeNode) => {
 	return name && name.type === "JSXIdentifier" ? name.name : null;
 };
 
+const RADIX_DOM_ATTR_RE = /\bdata-radix-[a-z0-9-]+/i;
+
 const noRadixPropsOnBaseUi = {
 	meta: {
 		type: "problem",
 		docs: {
 			description:
-				"Disallow Radix-era props that Base UI wrappers silently ignore",
+				"Disallow Radix-era props and DOM selectors that Base UI wrappers silently ignore",
 		},
 	},
 	create(context) {
 		if (!fileUsesBaseUi(context)) return {};
+		const reportRadixSelector = (node, value) => {
+			const match = RADIX_DOM_ATTR_RE.exec(value);
+			if (!match) return;
+			context.report({
+				node,
+				message: `\`${match[0]}\` is a Radix DOM attribute and never matches on a Base UI site. Query a Base UI/shadcn attribute (e.g. \`[data-slot=...]\` or \`[data-open]\`) instead.`,
+			});
+		};
 		return {
 			JSXAttribute(node) {
 				if (!node.name || node.name.type !== "JSXIdentifier") return;
@@ -70,6 +80,15 @@ const noRadixPropsOnBaseUi = {
 					node: node.name,
 					message: `\`${node.name.name}\` does nothing on this Base UI component and is silently dropped at runtime. Use \`${replacement}\` instead (a Radix -> Base UI leftover the type-checker cannot catch).`,
 				});
+			},
+			Literal(node) {
+				if (typeof node.value === "string") {
+					reportRadixSelector(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				const raw = node.value?.cooked ?? node.value?.raw ?? "";
+				if (raw) reportRadixSelector(node, raw);
 			},
 		};
 	},

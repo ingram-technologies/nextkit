@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createT, defineI18nScope } from "./core.js";
+import { createDynamicT, createT, defineI18nScope } from "./core.js";
 
 const fr = {
 	Hello: "Bonjour",
@@ -67,6 +67,16 @@ describe("createT", () => {
 	it("lets runtimeMessages override the static source", () => {
 		const t = createT("fr", { fr, nl }, { fr: { Hello: "Salut" }, nl });
 		expect(t("Hello")).toBe("Salut");
+	});
+});
+
+describe("createDynamicT", () => {
+	it("translates runtime string keys and falls back to the source string", () => {
+		const t = createDynamicT("fr", { fr, nl });
+		const known: string = "Hello";
+		const unknown: string = "Runtime label";
+		expect(t(known)).toBe("Bonjour");
+		expect(t(unknown)).toBe("Runtime label");
 	});
 });
 

@@ -14,6 +14,7 @@
 		"nextkit/t-requires-values": "error",
 		"nextkit/t-no-positional-args": "error",
 		"nextkit/no-crypto-random-uuid": "warn",
+		"nextkit/no-error-cast": "error",
 		"nextkit/no-id-codec-in-app-code": "warn",
 		"nextkit/no-redundant-node-crypto": "warn",
 		"nextkit/satori-css": "warn",

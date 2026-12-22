@@ -200,6 +200,35 @@ export interface CreateTOptions {
  * overrides them (e.g. request-scoped data). `options.missingKeys` enforces a
  * {@link MissingKeysPolicy} for locales that ship a catalog.
  */
+/**
+ * String-keyed translator for callers whose keys are assembled or resolved at
+ * runtime (e.g. statutory report rubrics, PDF builders). Missing keys still
+ * fall back to the English source string.
+ */
+export type DynamicTranslator = (
+	english: string,
+	values?: Record<string, unknown>,
+) => LocalizedString;
+
+/**
+ * Build a string-keyed translator bound to `locale`, for callers that translate
+ * runtime-resolved keys rather than compile-time literals (e.g. report/PDF
+ * builders). Avoids `createT(...) as unknown as ...` casts at those boundaries.
+ */
+export function createDynamicT(
+	locale: string,
+	messagesOrScope?: MessageSource,
+	runtimeMessages?: MessageSource,
+	options?: CreateTOptions,
+): DynamicTranslator {
+	return createT(
+		locale,
+		messagesOrScope,
+		runtimeMessages,
+		options,
+	) as unknown as DynamicTranslator;
+}
+
 export function createT<const TSource extends MessageSource | undefined>(
 	locale: string,
 	messagesOrScope?: TSource,

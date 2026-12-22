@@ -7,6 +7,7 @@ import baseUiNativeButton from "./base-ui-native-button.js";
 import deferredCurrentTarget from "./deferred-current-target.js";
 import lucideIconSuffix from "./lucide-icon-suffix.js";
 import noCryptoRandomUuid from "./no-crypto-random-uuid.js";
+import noErrorCast from "./no-error-cast.js";
 import noIdCodecInAppCode from "./no-id-codec-in-app-code.js";
 import noRedirectOnlyPage from "./no-redirect-only-page.js";
 import noRedundantNodeCrypto from "./no-redundant-node-crypto.js";
@@ -26,6 +27,7 @@ export default {
 		...deferredCurrentTarget.rules,
 		...lucideIconSuffix.rules,
 		...noCryptoRandomUuid.rules,
+		...noErrorCast.rules,
 		...noIdCodecInAppCode.rules,
 		...noRedirectOnlyPage.rules,
 		...noRedundantNodeCrypto.rules,

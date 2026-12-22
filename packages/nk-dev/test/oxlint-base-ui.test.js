@@ -51,4 +51,25 @@ describe("no-radix-props-on-base-ui", () => {
 		});
 		expect(ruleIds(out)).toEqual([RULE]);
 	});
+
+	it("flags stale data-radix-* DOM attribute selectors on Base UI projects", () => {
+		const out = lint(
+			`if (document.querySelector("[data-radix-popper-content-wrapper]")) {}`,
+		);
+		expect(ruleIds(out)).toEqual([RULE]);
+		expect(out[0].message).toContain("data-radix-popper-content-wrapper");
+	});
+
+	it("flags data-radix-* inside template literals too", () => {
+		const out = lint("const sel = `[data-radix-scroll-area-viewport]`;");
+		expect(ruleIds(out)).toEqual([RULE]);
+	});
+
+	it("does not flag data-radix-* on projects without @base-ui/react", () => {
+		expect(
+			lint(`document.querySelector("[data-radix-popper-content-wrapper]");`, {
+				packageJson: { dependencies: { "@radix-ui/react-popover": "^1.0.0" } },
+			}),
+		).toEqual([]);
+	});
 });

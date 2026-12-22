@@ -16,4 +16,8 @@ describe("FORMATTER", () => {
 		expect(FORMATTER.checkFormat[1]).toContain("--check");
 		expect(FORMATTER.checkFormat[1]).not.toContain("--write");
 	});
+
+	it("reports unused disable directives on lint", () => {
+		expect(FORMATTER.lint[1]).toContain("--report-unused-disable-directives");
+	});
 });
