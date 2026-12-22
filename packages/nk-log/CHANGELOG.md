@@ -1,5 +1,11 @@
 # @ingram-tech/nk-log
 
+## 0.2.1
+
+### Patch Changes
+
+- eb38db2: `LOG_LEVEL` values that name `Object.prototype` members (such as `constructor`) are no longer accepted as a level. Child loggers inherit their parent's resolved level instead of re-reading the environment, and `defaultFormatError`'s docs now say it does not walk `cause`.
+
 ## 0.2.0
 
 ### Minor Changes

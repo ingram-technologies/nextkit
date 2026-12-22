@@ -1,5 +1,12 @@
 # @ingram-tech/nk-dev
 
+## 0.30.1
+
+### Patch Changes
+
+- f48e8c4: Dependency refresh: oxlint 1.99, knip 6.57 (nk-dev toolchain), @vercel/functions 4.0.7 (nk-db), @hono/swagger-ui 0.6.4 (nk-api).
+- eb64ccc: oxfmt 0.84 (adds native `.svelte` formatting; no change to TS/TSX output in this repo).
+
 ## 0.30.0
 
 ### Minor Changes
