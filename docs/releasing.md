@@ -96,12 +96,12 @@ repo created after 2026-07-15 already sends the immutable form.
 
 **New packages:** OIDC cannot first-publish a brand-new package. npm only lets
 you attach a trusted publisher to a package that exists, so the first release
-of a new package E404s (see below). Bootstrap it once with the `NPM_TOKEN`
-fallback: on npmjs.com create a granular token (bypass 2FA, read and write on
-the `@ingram-tech` scope, 7 days), put it in the repo's `NPM_TOKEN` secret,
-re-run the failed Release run, then attach the trusted publisher and delete the
-token. npm revokes bypass-2FA publish tokens in January 2027; from then on,
-first-publish locally (below) instead.
+of a new package E404s (see below), and there is no token fallback. Publish its
+first version locally (see Manual local publish), attach the trusted publisher,
+then re-run the failed Release run; `scripts/publish.ts` skips what is already
+on npm. A trusted publisher stays "Pending validation" until its first OIDC
+publish, which npm wants within two days, so ship the package's next version
+through CI promptly or re-add the publisher when it lapses.
 
 Expect npm's new-package quarantine after the first publish: for ~15 minutes
 the registry GETs 404 and a republish attempt 403s with "cannot publish over
@@ -127,11 +127,6 @@ Fix: add the Trusted Publisher for that exact package (steps above), making sure
 the **workflow filename is `release.yml`** and any **environment** matches (the
 workflow uses none). Then re-run the release. Until every published package has
 its trusted publisher, releases that touch those packages will E404.
-
-**Fallback:** the workflow also injects the `NPM_TOKEN` repo secret (a granular
-access token) as `NODE_AUTH_TOKEN`; npm uses it for any package whose OIDC
-trust is missing. Less secure (long-lived secret), but one config for all
-packages.
 
 - **Provenance**: `NPM_CONFIG_PROVENANCE=true` + `id-token: write` attaches
   provenance once trusted publishing succeeds — verify the green badge on npm.

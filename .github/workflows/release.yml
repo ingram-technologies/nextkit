@@ -6,9 +6,8 @@ on:
 
 # Publishes to npm via OIDC Trusted Publishing (`id-token: write` + a
 # per-package trusted-publisher config on npmjs.com — see docs/releasing.md;
-# a publish E404 means that config is missing for the package). NPM_TOKEN is
-# injected only as the fallback credential for packages without a trusted
-# publisher yet.
+# a publish E404 means that config is missing for the package). There is no
+# npm token: a brand-new package is first-published locally.
 permissions:
   contents: write
   pull-requests: write
@@ -47,7 +46,6 @@ jobs:
           publish: bun run release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
 
       # changesets/action pushes tags only for packages it can parse out of the
