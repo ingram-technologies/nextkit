@@ -2,11 +2,9 @@ export type LogLevel = "debug" | "info" | "warn" | "error";
 
 export type LogContext = Record<string, unknown>;
 
-export interface Logger {
-	debug: (message: string, context?: LogContext) => void;
-	info: (message: string, context?: LogContext) => void;
-	warn: (message: string, context?: LogContext) => void;
-	error: (message: string, context?: LogContext) => void;
+export type LogFn = (message: string, context?: LogContext) => void;
+
+export interface Logger extends Record<LogLevel, LogFn> {
 	child: (subNamespace: string) => Logger;
 }
 
@@ -31,15 +29,15 @@ const CONSOLE_METHODS: Record<LogLevel, "debug" | "log" | "warn" | "error"> = {
 	error: "error",
 };
 
-const isLogLevel = (value: string): value is LogLevel => value in LOG_LEVELS;
+const isLogLevel = (value: string): value is LogLevel =>
+	Object.hasOwn(LOG_LEVELS, value);
 
 /**
- * Default error formatter: unwraps nested `cause` on driver/ORM wrapper errors
- * when an `Error` carries one (only if the wrapper has a `cause` Error/record),
- * otherwise reads `error.message` or stringifies.
+ * Default error formatter: the `message` of an `Error` or message-bearing
+ * record, otherwise `String(error)`. It does not walk `cause`; pass a custom
+ * `formatError` for driver/ORM wrapper errors.
  */
 export function defaultFormatError(error: unknown): string {
-	if (error instanceof Error) return error.message;
 	if (
 		typeof error === "object" &&
 		error !== null &&
@@ -66,13 +64,8 @@ function normalizeContext(
 	context: LogContext,
 	formatError: (error: unknown) => string,
 ): LogContext {
-	if (!("error" in context)) return context;
-	const err = context.error;
-	if (typeof err === "string") return context;
-	return {
-		...context,
-		error: formatError(err),
-	};
+	if (!("error" in context) || typeof context.error === "string") return context;
+	return { ...context, error: formatError(context.error) };
 }
 
 /**
@@ -81,21 +74,15 @@ function normalizeContext(
  * and with `context.error` normalized to a readable string.
  */
 export function createLogger(namespace: string, options?: CreateLoggerOptions): Logger {
-	const threshold = LOG_LEVELS[options?.minLevel ?? resolveMinLevel()];
+	const minLevel = options?.minLevel ?? resolveMinLevel();
+	const threshold = LOG_LEVELS[minLevel];
 	const formatError = options?.formatError ?? defaultFormatError;
+	const prefix = `[${namespace}]`;
 
 	const emit = (level: LogLevel, message: string, context?: LogContext): void => {
 		if (LOG_LEVELS[level] < threshold) return;
-		const method = CONSOLE_METHODS[level];
-		if (context) {
-			console[method](
-				`[${namespace}]`,
-				message,
-				normalizeContext(context, formatError),
-			);
-		} else {
-			console[method](`[${namespace}]`, message);
-		}
+		const args = context ? [normalizeContext(context, formatError)] : [];
+		console[CONSOLE_METHODS[level]](prefix, message, ...args);
 	};
 
 	return {
@@ -103,6 +90,7 @@ export function createLogger(namespace: string, options?: CreateLoggerOptions): 
 		info: (message, context) => emit("info", message, context),
 		warn: (message, context) => emit("warn", message, context),
 		error: (message, context) => emit("error", message, context),
-		child: (subNamespace) => createLogger(`${namespace}:${subNamespace}`, options),
+		child: (subNamespace) =>
+			createLogger(`${namespace}:${subNamespace}`, { ...options, minLevel }),
 	};
 }

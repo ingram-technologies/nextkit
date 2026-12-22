@@ -4,8 +4,8 @@ import { createLogger, defaultFormatError, resolveMinLevel } from "./index.js";
 describe("resolveMinLevel", () => {
 	it("reads LOG_LEVEL case-insensitively", () => {
 		expect(resolveMinLevel({ LOG_LEVEL: "WARN" })).toBe("warn");
-		expect(resolveMinLevel({ LOG_LEVEL: "error", NODE_ENV: "development" })).toBe(
-			"error",
+		expect(resolveMinLevel({ LOG_LEVEL: "debug", NODE_ENV: "production" })).toBe(
+			"debug",
 		);
 	});
 
@@ -15,6 +15,7 @@ describe("resolveMinLevel", () => {
 		expect(resolveMinLevel({ LOG_LEVEL: "bogus", NODE_ENV: "production" })).toBe(
 			"info",
 		);
+		expect(resolveMinLevel({ LOG_LEVEL: "constructor" })).toBe("debug");
 		expect(resolveMinLevel(undefined)).toBe("debug");
 	});
 });
@@ -52,10 +53,7 @@ describe("createLogger", () => {
 
 	it("preserves string error context and supports custom formatError", () => {
 		const error = vi.spyOn(console, "error").mockImplementation(() => {});
-		const custom = createLogger("db", {
-			minLevel: "debug",
-			formatError: () => "coded refusal",
-		});
+		const custom = createLogger("db", { formatError: () => "coded refusal" });
 
 		custom.error("already string", { error: "raw text" });
 		custom.error("object error", { error: new Error("sql") });
