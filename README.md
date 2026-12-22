@@ -24,6 +24,7 @@ Published as `@ingram-tech/<name>`.
 | --- | --- |
 | [`nk-dev`](./packages/nk-dev) | The dev toolchain in one package: the `nk` CLI (`nk dev`/`check`/…, never required), shared oxlint + oxfmt / TypeScript / Vitest config, the format-on-commit hook, the AI agent guide, and `nk init` to scaffold a site |
 | [`nk-email`](./packages/nk-email) | Zero-dep Cloudflare email client |
+| [`nk-log`](./packages/nk-log) | Zero-dep namespaced structured logger with level filtering and error normalization |
 | [`nk-forms`](./packages/nk-forms) | Public contact/signup submission pipeline: bot protection (honeypot + signed timing token + Vercel BotID), `handleFormSubmission`, escaped notification emails, and a headless client hook |
 | [`nk-db`](./packages/nk-db) | Postgres data layer: shared `pg` pool, raw-SQL helpers, Drizzle wiring, PGlite (no-Docker) dev/test harness |
 | [`nk-auth`](./packages/nk-auth) | Better Auth foundation: composable presets a site spreads into its own `betterAuth()` |
@@ -40,8 +41,7 @@ See [docs/](./docs/README.md).
 ## What the packages bind to
 
 Only `nk-seo`, `nk-blog`, `nk-themes`, `nk-i18n` and `nk-auth` peer-depend on
-Next.js; `nk-forms` needs React for its client hook, and nothing else. `nk-email`,
-`nk-db`, `nk-api`, `nk-billing` and `nk-marketing` declare no framework peer at
+Next.js; `nk-forms` needs React for its client hook, and nothing else. `nk-email`, `nk-log`, `nk-db`, `nk-api`, `nk-billing` and `nk-marketing` declare no framework peer at
 all and work outside Next.js. Each package commits to at most one external
 service, so adopting one does not commit you to the others:
 

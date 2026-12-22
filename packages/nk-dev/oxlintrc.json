@@ -14,6 +14,7 @@
 		"nextkit/t-requires-values": "error",
 		"nextkit/t-no-positional-args": "error",
 		"nextkit/no-crypto-random-uuid": "warn",
+		"nextkit/no-double-cast": "error",
 		"nextkit/no-error-cast": "error",
 		"nextkit/no-id-codec-in-app-code": "warn",
 		"nextkit/no-redundant-node-crypto": "warn",
@@ -43,6 +44,7 @@
 			"files": ["**/__tests__/**", "**/*.test.*", "**/*.spec.*", "**/test/**"],
 			"rules": {
 				"nextkit/no-crypto-random-uuid": "off",
+				"nextkit/no-double-cast": "off",
 				"nextkit/no-id-codec-in-app-code": "off"
 			}
 		}

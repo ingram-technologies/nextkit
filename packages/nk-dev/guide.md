@@ -183,6 +183,7 @@ tool instead). One-off single-file edits: just edit the file.
 ## What nextkit provides (reach for these)
 
 - `@ingram-tech/nk-email` — Cloudflare email: `sendEmail`, `fromAddress`
+- `@ingram-tech/nk-log` — namespaced structured logger: `createLogger(namespace, { minLevel?, formatError? })` with level filtering (`LOG_LEVEL`) and `context.error` normalization
 - `@ingram-tech/nk-auth` — Better Auth foundation.
   **`better-auth` and `@better-auth/*` move only with nk-auth**, pinned to the
   exact version its `peerDependencies` names (never a range; `nk doctor` fails

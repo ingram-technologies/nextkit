@@ -210,6 +210,28 @@ export type DynamicTranslator = (
 	values?: Record<string, unknown>,
 ) => LocalizedString;
 
+function buildTranslate(
+	locale: string,
+	messagesOrScope?: MessageSource,
+	runtimeMessages?: MessageSource,
+	options?: CreateTOptions,
+): DynamicTranslator {
+	const resolvedMessages =
+		resolveMessages(runtimeMessages) ?? resolveMessages(messagesOrScope);
+	const missingKeys = options?.missingKeys ?? "ignore";
+
+	// The brand is erased at runtime; this function is the sole mint site.
+	return (english: string, values?: Record<string, unknown>): LocalizedString => {
+		const translated = resolvedMessages?.[locale]?.[english];
+		if (translated === undefined && missingKeys !== "ignore") {
+			reportMissingKey(english, locale, missingKeys);
+		}
+		const text = translated ?? english;
+		if (!values) return text as LocalizedString;
+		return format(text, locale, values) as LocalizedString;
+	};
+}
+
 /**
  * Build a string-keyed translator bound to `locale`, for callers that translate
  * runtime-resolved keys rather than compile-time literals (e.g. report/PDF
@@ -221,37 +243,26 @@ export function createDynamicT(
 	runtimeMessages?: MessageSource,
 	options?: CreateTOptions,
 ): DynamicTranslator {
-	return createT(
-		locale,
-		messagesOrScope,
-		runtimeMessages,
-		options,
-	) as unknown as DynamicTranslator;
+	return buildTranslate(locale, messagesOrScope, runtimeMessages, options);
 }
 
+/**
+ * Build a translator bound to `locale`. The English source is the key, so the
+ * base/source locale needs no catalog — a missing lookup returns the key. Pass
+ * a scope or raw `{ fr, nl, … }` catalogs as the source; `runtimeMessages`
+ * overrides them (e.g. request-scoped data). `options.missingKeys` enforces a
+ * {@link MissingKeysPolicy} for locales that ship a catalog.
+ */
 export function createT<const TSource extends MessageSource | undefined>(
 	locale: string,
 	messagesOrScope?: TSource,
 	runtimeMessages?: MessageSource,
 	options?: CreateTOptions,
 ): Translator<TSource> {
-	const resolvedMessages =
-		resolveMessages(runtimeMessages) ?? resolveMessages(messagesOrScope);
-	const missingKeys = options?.missingKeys ?? "ignore";
-
-	// The brand is erased at runtime; this function is the sole mint site.
-	const translate = (
-		english: string,
-		values?: Record<string, unknown>,
-	): LocalizedString => {
-		const translated = resolvedMessages?.[locale]?.[english];
-		if (translated === undefined && missingKeys !== "ignore") {
-			reportMissingKey(english, locale, missingKeys);
-		}
-		const text = translated ?? english;
-		if (!values) return text as LocalizedString;
-		return format(text, locale, values) as LocalizedString;
-	};
-
-	return translate as Translator<TSource>;
+	return buildTranslate(
+		locale,
+		messagesOrScope,
+		runtimeMessages,
+		options,
+	) as Translator<TSource>;
 }

@@ -112,7 +112,9 @@ export const fingerprintQueries = (
 	};
 };
 
-type Queryable = Pick<Pool, "query">;
+type Queryable = {
+	query: (sql: string) => Promise<{ rows: Record<string, unknown>[] }>;
+};
 
 const collect = async (
 	run: (sql: string) => Promise<unknown>,
@@ -127,7 +129,7 @@ const collect = async (
 };
 
 const firstColumn = async (db: Queryable, sql: string): Promise<unknown> => {
-	const { rows } = await db.query<Record<string, unknown>>(sql);
+	const { rows } = await db.query(sql);
 	return Object.values(rows[0] ?? {})[0];
 };
 
@@ -225,10 +227,7 @@ export const fingerprintChain = async (
 				);
 			}
 		}
-		return await collect(
-			(sql) => firstColumn(db as unknown as Queryable, sql),
-			options,
-		);
+		return await collect((sql) => firstColumn(db, sql), options);
 	} finally {
 		await db.close();
 	}
