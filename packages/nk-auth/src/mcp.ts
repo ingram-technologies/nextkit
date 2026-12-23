@@ -7,6 +7,7 @@ import {
 } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
+import { revokeOnPasswordReset } from "./password-reset.js";
 
 type McpOptions = Parameters<typeof mcp>[0];
 
@@ -32,6 +33,9 @@ export interface McpAuthServerOptions extends Omit<McpOptions, "resource"> {
  * MCP clients. Registration grants nothing; the consent page is where a person
  * decides.
  *
+ * A password reset revokes the grants this issues (`revokeOnPasswordReset`,
+ * included here, which also ends the user's sessions on reset).
+ *
  * The tables live in nk-auth's chain (0004), so there is nothing to migrate
  * beyond the site's usual `db:migrate`.
  */
@@ -44,6 +48,7 @@ export const mcpAuthServer = (options: McpAuthServerOptions) =>
 		}),
 		cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
 		loopbackClientsAsNative(),
+		revokeOnPasswordReset(),
 	] as const;
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

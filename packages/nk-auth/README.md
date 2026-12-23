@@ -19,10 +19,11 @@ only `./client/passkey` imports it at runtime.
 | `mcpAuthServer`, `mcpDiscovery`, `loopbackClientsAsNative` (`./mcp`) | the site as an MCP authorization server (`@better-auth/mcp` + Client ID Metadata Documents), and its root discovery routes; see [MCP authorization server](#mcp-authorization-server) |
 | `apiKeys`, `readApiKey`, `ApiKeyIdentity` (`./api-keys`) | revocable, scoped API keys for external systems, verified by the site's API layer and never accepted as a session; see [API keys](#api-keys) |
 | `publicSessionIds`, `encodeSessionIds`, `publicAuthIds`, `authUserId`, `authOrganizationId`, `publicUserId` (`./`, `./server`) | Better Auth plugin putting user and organization ids in public form (`usr_…`, `org_…`) on Better Auth's own HTTP surface, `/organization/*` included, the same rewrite for `auth.api.*` results, and the one-id conversions to and from what `auth.api.*` takes; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "public ids" |
+| `revokeOnPasswordReset` (`./`) | Better Auth plugin: a password reset ends the user's sessions and the OAuth grants the site issued; included in `mcpAuthServer`. See [Passwords](#6-passwords-change-set-and-reset), "A reset ends delegated access" |
 | `sessionLifetime` (`./`) | Better Auth plugin capping a sliding session at `createdAt + maxAge`; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "Session lifetime" |
 | `bcryptPassword` (`./`) | **legacy only** — bcrypt verifier for apps with pre-existing bcrypt hashes. New apps omit it (Better Auth defaults to scrypt). See [Migrating bcrypt passwords to scrypt](#migrating-bcrypt-passwords-to-scrypt) |
 | `createAuthHelpers`, `safeNext` (`./server`) | validated App Router session helpers (`getSession` / `getUser` / `requireSession` / `requireUser` / `signInTarget` / `redirectIfAuthenticated`), request-memoized via React `cache()`, with automatic `next` + stale-cookie signalling; `safeNext` re-exported from `./redirect` |
-| `safeNext`, `SafeNextOptions` (`./redirect`) | validates a post-sign-in redirect param (`?next=`, `?redirectTo=`): an internal path or null, refusing protocol-relative, backslash and control-character forms, plus any `exclude` prefixes (the sign-in surface, so a redirect cannot loop). No `next` import, so client sign-in forms can use it. Every redirect target read from a request goes through it |
+| `safeNext`, `SafeNextOptions` (`./redirect`) | validates a post-sign-in redirect param (`?next=`, `?redirectTo=`): an internal path or null, refusing protocol-relative, backslash and control-character forms, plus any `exclude` prefixes (the sign-in surface, so a redirect cannot loop). No `next` import, so client sign-in forms can use it. Every redirect target read from a request goes through it. If nextkit grows a security package, this moves there and nk-auth re-exports it |
 | `createAuthMiddleware`, `withAuthPathHeader`, `clearStaleSession`, `renewSession` (`./middleware`) | loop-safe proxy middleware: gates unauthenticated users off protected paths, preserves `next`, clears a stale session cookie so a bad session self-heals, and (given `auth`) keeps an active session alive; the last three are its halves, for a site with its own proxy |
 | `usePasskeyAutofill`, `PASSKEY_AUTOFILL_EMAIL`, `totpEnrollment` (`./client`; `totpEnrollment` also at `./totp`) | sign-in and security-page pieces that work with password managers; see [Password managers](#7-password-managers-passkeys-and-2fa) |
 | `passkeyClient` (`./client/passkey`) | the passkey client plugin, apart from `./client` so a site without `@better-auth/passkey` builds |
@@ -319,6 +320,10 @@ What the preset decides, so a site doesn't rediscover it:
 - **Loopback clients are native.** DCR defaults a client to `web`, which may not
   redirect to `http://localhost`, and most MCP CLIs omit `application_type`, so
   without this no CLI can register (RFC 8252 §7.3).
+- **A password reset revokes the grants.** `revokeOnPasswordReset` rides along:
+  the user's consents go and their access and refresh tokens are marked
+  revoked, so a client the previous holder of the password connected stops
+  working. It also ends the user's sessions; see [§6](#6-passwords-change-set-and-reset).
 - **Discovery at the origin root.** The issuer is `<origin>/auth`, and RFC 8414
   puts its metadata at `/.well-known/oauth-authorization-server/auth`, which the
   `/auth` handler can't serve. Mount `mcpDiscovery(auth)`'s handlers at
@@ -457,6 +462,7 @@ import {
 	authEnv,
 	makeEmailSenders,
 	passkeyOptionsForBaseUrl,
+	revokeOnPasswordReset,
 } from "@ingram-tech/nk-auth";
 import { betterAuth } from "better-auth";
 import { pool } from "@/lib/db"; // the ONE shared createPool() from @ingram-tech/nk-db
@@ -506,6 +512,9 @@ export const auth = betterAuth({
 		// For multi-origin / parent-domain sites use makePasskeyOptions({ rpId,
 		// rpName, origin }) and pass the registrable domain explicitly.
 		passkey(passkeyOptionsForBaseUrl(env.baseURL, "Example")),
+		// A password reset ends every session and OAuth grant (§6). Already in
+		// mcpAuthServer; a site without it adds this.
+		revokeOnPasswordReset(),
 	],
 });
 ```
@@ -895,6 +904,38 @@ forgot-password through `@ingram-tech/nk-forms` passes
 and anyone can loop them at a victim's inbox. The forms keep working:
 `disabledPaths` gates HTTP only, not `auth.api.*`. That is also why the
 set-password link above is sent server-side, not through `authClient`.
+
+**A reset ends delegated access.** A reset is how someone takes an account
+back, so whatever the previous holder of the password could still use goes with
+it. The `revokeOnPasswordReset()` plugin (in `plugins`; `mcpAuthServer` already
+includes it) does, on core `/reset-password` and `/email-otp/reset-password`:
+
+- **sessions**: `emailAndPassword.revokeSessionsOnPasswordReset` defaults to
+  `true` (Better Auth's default is `false`). Set it to `false` to opt out; a
+  value the site sets always wins. Every session ends, the browser that followed
+  the link included, so the reset page sends the person to sign in.
+- **OAuth grants** the site issued as an authorization server (`./mcp`): the
+  user's `oauthConsent` rows are deleted and their `oauthAccessToken` /
+  `oauthRefreshToken` rows marked `revoked`. Only after the reset succeeded; a
+  site without the oauth-provider plugin skips this.
+
+**Add your own revocations in `emailAndPassword.onPasswordReset`.** nk-auth never
+sets that option, so nothing it ships competes with yours: Better Auth calls it on
+the same resets, before nk-auth's revocations. Put there what only the site
+knows about (messaging channels, devices, tokens in its own tables):
+
+```ts
+emailAndPassword: {
+	enabled: true,
+	sendResetPassword: email.sendResetPassword,
+	onPasswordReset: async ({ user }) => {
+		await revokeMessagingChannels(user.id); // the site's own delegated access
+	},
+},
+```
+
+User API keys (`./api-keys`) are not revoked: they are an integration's
+credential, managed from the site's settings.
 
 Better Auth's reset endpoint **creates** the credential when the user has none,
 so the same flow both resets a forgotten password and sets a first one. That

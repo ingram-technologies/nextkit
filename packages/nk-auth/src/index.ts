@@ -41,6 +41,7 @@ export {
 	type ResetPasswordErrorCode,
 	validateNewPassword,
 } from "./password.js";
+export { revokeOnPasswordReset } from "./password-reset.js";
 export { authBasePath } from "./paths.js";
 export { createAuthPool } from "./pool.js";
 export { sessionLifetime } from "./session-lifetime.js";
