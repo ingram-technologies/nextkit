@@ -35,6 +35,7 @@ export function safeNext(
 	options: SafeNextOptions = {},
 ): string | null {
 	if (!value) return null;
+	// oxlint-disable-next-line nextkit/no-hand-rolled-redirect-check -- this is the check the rule points to
 	if (!value.startsWith("/") || value.startsWith("//")) return null;
 	// oxlint-disable-next-line no-control-regex -- rejecting control chars is the point
 	if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;

@@ -9,6 +9,7 @@ import lucideIconSuffix from "./lucide-icon-suffix.js";
 import noCryptoRandomUuid from "./no-crypto-random-uuid.js";
 import noDoubleCast from "./no-double-cast.js";
 import noErrorCast from "./no-error-cast.js";
+import noHandRolledRedirectCheck from "./no-hand-rolled-redirect-check.js";
 import noIdCodecInAppCode from "./no-id-codec-in-app-code.js";
 import noRedirectOnlyPage from "./no-redirect-only-page.js";
 import noRedundantNodeCrypto from "./no-redundant-node-crypto.js";
@@ -30,6 +31,7 @@ export default {
 		...noCryptoRandomUuid.rules,
 		...noDoubleCast.rules,
 		...noErrorCast.rules,
+		...noHandRolledRedirectCheck.rules,
 		...noIdCodecInAppCode.rules,
 		...noRedirectOnlyPage.rules,
 		...noRedundantNodeCrypto.rules,
