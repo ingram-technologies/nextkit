@@ -44,6 +44,10 @@
 			"types": "./dist/paths.d.ts",
 			"import": "./dist/paths.js"
 		},
+		"./redirect": {
+			"types": "./dist/redirect.d.ts",
+			"import": "./dist/redirect.js"
+		},
 		"./password": {
 			"types": "./dist/password.d.ts",
 			"import": "./dist/password.js"

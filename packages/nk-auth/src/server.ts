@@ -45,12 +45,8 @@ export {
 	type SessionIds,
 } from "./session-ids.js";
 
-/**
- * Validate a `next` redirect param: returns it only if it's an internal,
- * non-protocol-relative path, else null. Use on the login page before honoring
- * `?next=` so it can't become an open redirect.
- */
-export { safeNextParam as safeNext } from "./gating-internals.js";
+/** Re-exported from `@ingram-tech/nk-auth/redirect`, which client code can import. */
+export { safeNext, type SafeNextOptions } from "./redirect.js";
 export type { NextParamOptions } from "./gating-internals.js";
 
 /** The shape we need from a session: anything carrying a `user`. */

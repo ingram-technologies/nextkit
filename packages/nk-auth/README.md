@@ -21,7 +21,8 @@ only `./client/passkey` imports it at runtime.
 | `publicSessionIds`, `encodeSessionIds`, `publicAuthIds`, `authUserId`, `authOrganizationId`, `publicUserId` (`./`, `./server`) | Better Auth plugin putting user and organization ids in public form (`usr_…`, `org_…`) on Better Auth's own HTTP surface, `/organization/*` included, the same rewrite for `auth.api.*` results, and the one-id conversions to and from what `auth.api.*` takes; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "public ids" |
 | `sessionLifetime` (`./`) | Better Auth plugin capping a sliding session at `createdAt + maxAge`; see [Gate routes](#5-gate-routes-without-the-redirect-loop), "Session lifetime" |
 | `bcryptPassword` (`./`) | **legacy only** — bcrypt verifier for apps with pre-existing bcrypt hashes. New apps omit it (Better Auth defaults to scrypt). See [Migrating bcrypt passwords to scrypt](#migrating-bcrypt-passwords-to-scrypt) |
-| `createAuthHelpers`, `safeNext` (`./server`) | validated App Router session helpers (`getSession` / `getUser` / `requireSession` / `requireUser` / `signInTarget` / `redirectIfAuthenticated`), request-memoized via React `cache()`, with automatic `next` + stale-cookie signalling; `safeNext` validates a `?next=` param |
+| `createAuthHelpers`, `safeNext` (`./server`) | validated App Router session helpers (`getSession` / `getUser` / `requireSession` / `requireUser` / `signInTarget` / `redirectIfAuthenticated`), request-memoized via React `cache()`, with automatic `next` + stale-cookie signalling; `safeNext` re-exported from `./redirect` |
+| `safeNext`, `SafeNextOptions` (`./redirect`) | validates a post-sign-in redirect param (`?next=`, `?redirectTo=`): an internal path or null, refusing protocol-relative, backslash and control-character forms, plus any `exclude` prefixes (the sign-in surface, so a redirect cannot loop). No `next` import, so client sign-in forms can use it. Every redirect target read from a request goes through it |
 | `createAuthMiddleware`, `withAuthPathHeader`, `clearStaleSession`, `renewSession` (`./middleware`) | loop-safe proxy middleware: gates unauthenticated users off protected paths, preserves `next`, clears a stale session cookie so a bad session self-heals, and (given `auth`) keeps an active session alive; the last three are its halves, for a site with its own proxy |
 | `usePasskeyAutofill`, `PASSKEY_AUTOFILL_EMAIL`, `totpEnrollment` (`./client`; `totpEnrollment` also at `./totp`) | sign-in and security-page pieces that work with password managers; see [Password managers](#7-password-managers-passkeys-and-2fa) |
 | `passkeyClient` (`./client/passkey`) | the passkey client plugin, apart from `./client` so a site without `@better-auth/passkey` builds |
@@ -734,14 +735,14 @@ export default async function Dashboard() {
 // src/app/login/page.tsx — gate the sign-in page HERE, never in middleware. Honor
 // `next` so sign-in returns the user to where they were headed.
 import { redirectIfAuthenticated } from "@/lib/auth/session";
-import { safeNext } from "@ingram-tech/nk-auth/server";
+import { safeNext } from "@ingram-tech/nk-auth/redirect";
 import { LoginForm } from "./login-form";
 export default async function Login({
 	searchParams,
 }: {
 	searchParams: Promise<{ next?: string }>;
 }) {
-	const next = safeNext((await searchParams).next) ?? "/dashboard";
+	const next = safeNext((await searchParams).next, { exclude: ["/login"] }) ?? "/dashboard";
 	await redirectIfAuthenticated(next); // validated: a stale cookie resolves to
 	return <LoginForm next={next} />; // "signed out" and falls through to the form
 }
