@@ -6,7 +6,7 @@ const lint = (source, filename) =>
 	lintRule("no-hand-rolled-redirect-check", source, filename ? { filename } : {});
 
 describe("no-hand-rolled-redirect-check", () => {
-	it("flags the check financica plan's /login shipped (open redirect via /\\evil.com)", () => {
+	it("flags the check a consuming site's /login shipped (open redirect via /\\evil.com)", () => {
 		const out = lint(
 			`import { redirect } from "next/navigation";
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirectTo?: string }> }) {
