@@ -23,12 +23,27 @@ describe("checkAgentGuideImport", () => {
 		expect(checkAgentGuideImport(dir).ok).toBe(true);
 	});
 
-	it("is ok when agent-guide is not a dependency", () => {
+	it("is ok when nk-dev is not a dependency", () => {
 		writePkg(dir, { dependencies: { next: "16" } });
 		expect(checkAgentGuideImport(dir).ok).toBe(true);
 	});
 
-	it("is ok when the dep is present and CLAUDE.md imports the guide", () => {
+	it("is ok when AGENTS.md imports the guide", () => {
+		writePkg(dir, { devDependencies: { "@ingram-tech/nk-dev": "^0.31.0" } });
+		writeFileSync(join(dir, "AGENTS.md"), `# Site\n\n${IMPORT_LINE}\n`);
+		expect(checkAgentGuideImport(dir).ok).toBe(true);
+	});
+
+	it("is ok when AGENTS.md references the guide path directly", () => {
+		writePkg(dir, { devDependencies: { "@ingram-tech/nk-dev": "^0.31.0" } });
+		writeFileSync(
+			join(dir, "AGENTS.md"),
+			"# Site\n\nRead node_modules/@ingram-tech/nk-dev/guide.md for nk-* rules.\n",
+		);
+		expect(checkAgentGuideImport(dir).ok).toBe(true);
+	});
+
+	it("is ok when legacy CLAUDE.md imports the guide", () => {
 		writePkg(dir, { dependencies: { "@ingram-tech/nk-dev": "^0.1.1" } });
 		writeFileSync(join(dir, "CLAUDE.md"), `# Site\n\n${IMPORT_LINE}\n`);
 		expect(checkAgentGuideImport(dir).ok).toBe(true);
@@ -40,26 +55,25 @@ describe("checkAgentGuideImport", () => {
 		expect(checkAgentGuideImport(dir).ok).toBe(true);
 	});
 
-	it("fails when the dep is present but there is no CLAUDE.md", () => {
+	it("fails when the dep is present but there is no AGENTS.md or CLAUDE.md", () => {
 		writePkg(dir, { dependencies: { "@ingram-tech/nk-dev": "^0.1.1" } });
 		const res = checkAgentGuideImport(dir);
 		expect(res.ok).toBe(false);
-		expect(res.reason).toMatch(/no CLAUDE\.md/);
+		expect(res.reason).toMatch(/no AGENTS\.md/);
 	});
 
-	it("fails when CLAUDE.md exists but lacks the import", () => {
+	it("fails when AGENTS.md exists but lacks the guide reference", () => {
 		writePkg(dir, { dependencies: { "@ingram-tech/nk-dev": "^0.1.1" } });
-		writeFileSync(join(dir, "CLAUDE.md"), "# Site\n\nNo import here.\n");
+		writeFileSync(join(dir, "AGENTS.md"), "# Site\n\nNo import here.\n");
 		const res = checkAgentGuideImport(dir);
 		expect(res.ok).toBe(false);
-		expect(res.reason).toMatch(/does not @import/);
+		expect(res.reason).toMatch(/does not reference/);
 	});
 
-	it("finds CLAUDE.md one level up for an app nested in a subdir", () => {
-		// repo root holds CLAUDE.md; the Next app (with the dep) lives in web/.
+	it("finds AGENTS.md one level up for an app nested in a subdir", () => {
 		writeFileSync(
-			join(dir, "CLAUDE.md"),
-			`# Monorepo\n\n@./web/node_modules/@ingram-tech/nk-dev/guide.md\n`,
+			join(dir, "AGENTS.md"),
+			"# Monorepo\n\n@./web/node_modules/@ingram-tech/nk-dev/guide.md\n",
 		);
 		const app = join(dir, "web");
 		mkdirSync(app);
@@ -67,36 +81,36 @@ describe("checkAgentGuideImport", () => {
 		expect(checkAgentGuideImport(app).ok).toBe(true);
 	});
 
-	it("accepts the import from an ancestor when a nearer CLAUDE.md lacks it", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
+	it("accepts the reference from an ancestor when a nearer AGENTS.md lacks it", () => {
+		writeFileSync(join(dir, "AGENTS.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
 		const app = join(dir, "api");
 		mkdirSync(app);
 		writePkg(app, { devDependencies: { "@ingram-tech/nk-dev": "^0.19.0" } });
-		writeFileSync(join(app, "CLAUDE.md"), "# API rules\n");
+		writeFileSync(join(app, "AGENTS.md"), "# API rules\n");
 		expect(checkAgentGuideImport(app).ok).toBe(true);
 	});
 
 	it("accepts the import two levels up", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
+		writeFileSync(join(dir, "AGENTS.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
 		const app = join(dir, "apps", "api");
 		mkdirSync(app, { recursive: true });
 		writePkg(app, { devDependencies: { "@ingram-tech/nk-dev": "^0.19.0" } });
 		expect(checkAgentGuideImport(app).ok).toBe(true);
 	});
 
-	it("fails when no CLAUDE.md up to the repository root imports the guide", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), "# Monorepo\n");
+	it("fails when no guide file up to the repository root references the guide", () => {
+		writeFileSync(join(dir, "AGENTS.md"), "# Monorepo\n");
 		const app = join(dir, "api");
 		mkdirSync(app);
 		writePkg(app, { devDependencies: { "@ingram-tech/nk-dev": "^0.19.0" } });
-		writeFileSync(join(app, "CLAUDE.md"), "# API rules\n");
+		writeFileSync(join(app, "AGENTS.md"), "# API rules\n");
 		const res = checkAgentGuideImport(app);
 		expect(res.ok).toBe(false);
-		expect(res.reason).toMatch(/does not @import/);
+		expect(res.reason).toMatch(/does not reference/);
 	});
 
-	it("ignores a CLAUDE.md above the repository root", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), `# Outside\n\n${IMPORT_LINE}\n`);
+	it("ignores a guide file above the repository root", () => {
+		writeFileSync(join(dir, "AGENTS.md"), `# Outside\n\n${IMPORT_LINE}\n`);
 		const repo = join(dir, "repo");
 		mkdirSync(join(repo, ".git"), { recursive: true });
 		writePkg(repo, { devDependencies: { "@ingram-tech/nk-dev": "^0.19.0" } });
@@ -116,26 +130,33 @@ describe("ensureGuideImport", () => {
 
 	const imports = (file) => readFileSync(file, "utf8").split(IMPORT_LINE).length - 1;
 
-	it("writes CLAUDE.md with the import when none exists", () => {
+	it("writes AGENTS.md with the import when none exists", () => {
 		ensureGuideImport(dir);
-		expect(imports(join(dir, "CLAUDE.md"))).toBe(1);
+		expect(imports(join(dir, "AGENTS.md"))).toBe(1);
 	});
 
-	it("appends the import once, however often it runs, keeping the content", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), "# Site\n\nHouse rules.\n");
+	it("appends the import once to AGENTS.md, keeping existing content", () => {
+		writeFileSync(join(dir, "AGENTS.md"), "# Site\n\nHouse rules.\n");
 		ensureGuideImport(dir);
 		ensureGuideImport(dir);
-		const body = readFileSync(join(dir, "CLAUDE.md"), "utf8");
-		expect(imports(join(dir, "CLAUDE.md"))).toBe(1);
+		const body = readFileSync(join(dir, "AGENTS.md"), "utf8");
+		expect(imports(join(dir, "AGENTS.md"))).toBe(1);
 		expect(body).toContain("# Site\n\nHouse rules.");
 	});
 
-	it("adds nothing when an ancestor already imports the guide", () => {
-		writeFileSync(join(dir, "CLAUDE.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
+	it("appends to legacy CLAUDE.md when only CLAUDE.md exists", () => {
+		writeFileSync(join(dir, "CLAUDE.md"), "# Site\n\nHouse rules.\n");
+		ensureGuideImport(dir);
+		ensureGuideImport(dir);
+		expect(imports(join(dir, "CLAUDE.md"))).toBe(1);
+	});
+
+	it("adds nothing when an ancestor already references the guide", () => {
+		writeFileSync(join(dir, "AGENTS.md"), `# Monorepo\n\n${IMPORT_LINE}\n`);
 		const app = join(dir, "api");
 		mkdirSync(app);
-		writeFileSync(join(app, "CLAUDE.md"), "# API rules\n");
+		writeFileSync(join(app, "AGENTS.md"), "# API rules\n");
 		ensureGuideImport(app);
-		expect(readFileSync(join(app, "CLAUDE.md"), "utf8")).toBe("# API rules\n");
+		expect(readFileSync(join(app, "AGENTS.md"), "utf8")).toBe("# API rules\n");
 	});
 });

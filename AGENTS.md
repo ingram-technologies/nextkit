@@ -1,20 +1,20 @@
-# CLAUDE.md
+# AGENTS.md
 
-Guidance for Claude Code and other agents working in **nextkit**.
+Guidance for all agents (Antigravity, Codex, Claude Code) working in **nextkit**.
 
 ## What this repo is
 
 nextkit is the shared foundation for Ingram Technologies' Next.js sites: a Bun
 workspace of independently versioned `@ingram-tech/*` packages plus the
 conventions that keep our fleet consistent. **Read [`docs/philosophy.md`](./docs/philosophy.md)
-before making structural decisions** — it is the source of truth for the "why".
+before making structural decisions**: it is the source of truth for the "why".
 
 ## Prime directive
 
 nextkit must stay a **thin wrapper**: a consuming site is indistinguishable from
 a plain Next.js app beyond its dependencies. Never add anything that wraps or
 intercepts the Next.js build. We ship config to extend, libraries to import, and
-docs to follow. The one CLI we ship — `nk`, in `@ingram-tech/nk-dev` — only
+docs to follow. The one CLI we ship (`nk`, in `@ingram-tech/nk-dev`) only
 *orchestrates* the standard tools and must never be required: every site stays
 fully buildable with plain `next build` / `next dev`. See the `nk` carve-out in
 [`docs/philosophy.md`](./docs/philosophy.md).
@@ -29,7 +29,7 @@ bun run check       # oxlint + oxfmt --check
 bun run changeset   # required for any change to a published package
 ```
 
-## Conventions (the short version — full rules in docs/)
+## Conventions (short version; full rules in docs/)
 
 - **Code style:** [`docs/code-style.md`](./docs/code-style.md). Tabs/4/88 via
   oxfmt. No `as` casts on external input (use Zod), no non-null `!`, no
@@ -49,5 +49,5 @@ bun run changeset   # required for any change to a published package
 
 This repo follows the "docs written by and for AI" pattern
 ([`docs/ai-docs-convention.md`](./docs/ai-docs-convention.md)) that we replicate
-in every Ingram repo. Keep this CLAUDE.md thin; put subsystem knowledge in
+in every Ingram repo. Keep this `AGENTS.md` thin; put subsystem knowledge in
 `docs/`.

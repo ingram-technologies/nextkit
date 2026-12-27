@@ -168,6 +168,38 @@ internal plumbing — forms included — under `/api/`.
   - **`drizzle-kit migrate`** is opaque: it exits non-zero with no message (even
     on a clean no-op) and hides journal drift.
 
+## Shared engineering conventions
+
+- **Next.js 16:** version 16 has breaking changes vs older training data. Check
+  `node_modules/next/dist/docs/` before writing framework code, and heed
+  deprecation notices.
+- **TypeScript and React:** strict TypeScript, tabs for indentation, server
+  components by default (`"use client"` only when needed). Tailwind v4 +
+  shadcn/ui on Base UI; `lucide-react` icons with `*Icon` suffix (`CheckIcon`).
+  Keep `knip` green. No `oxlint-disable` without `-- <reason>`, no
+  `as unknown as T`, no non-null assertions (`!`).
+- **Database and SQL safety:** never fire-and-forget DB mutations (check every
+  insert/update/delete result). Always alias tables and qualify column names in
+  raw SQL (migrations, RPCs, queries) so correlated subqueries cannot silently
+  resolve against the wrong table.
+- **Clean switches:** delete replaced paths in the same change. Avoid
+  compat/transition windows or dual-form wire acceptance unless requested.
+  After mechanical codemods, verify declarations structurally against the
+  original; `type-check` alone does not prove faithfulness.
+- **Testing and verification:** test DB code against PGlite rather than
+  hand-rolling DB mocks; never pin English prose in tests; pass
+  `--maxWorkers=2` when running Vitest and cap concurrent subagents running
+  CI/tests/builds at 4. For UI changes, verify with a connected browser or
+  report the UI as visually unverified (never fake-seed or curl-scrape as a
+  proxy).
+- **Deploys and infrastructure:** never add Vercel env vars with `--sensitive`
+  (use regular/Encrypted so they stay readable). When a site pins Bun in
+  `vercel.json` (`npx --yes bun@<version>`), bump it when local Bun moves.
+  Keep every Pulumi workspace on TypeScript 5 and verify with `pulumi preview`,
+  not `tsc`.
+- **Prose and commits:** no em dashes in any prose, copy, docs, comments, or
+  commit messages. Wrap commit message body lines at 72 characters.
+
 ## Large-scale / structural edits
 
 For a **mechanical change repeated across many files** — rewrite an import,

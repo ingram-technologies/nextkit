@@ -134,7 +134,7 @@ export function init() {
 	// 7. Format-on-commit hook + git wiring.
 	setupGitHook(cwd);
 
-	// 8. Make sure the agent guide is imported into a CLAUDE.md the agent loads.
+	// 8. Make sure the agent guide is referenced from an AGENTS.md (or CLAUDE.md).
 	log(ensureGuideImport(cwd));
 
 	// 9. A `prepare` script so the hook re-wires itself on every `bun install`.

@@ -282,11 +282,11 @@ export function findings(cwd) {
 		});
 	}
 
-	// 5. A CLAUDE.md from here to the repository root imports the shared guide.
+	// 5. An AGENTS.md (or legacy CLAUDE.md) up to the repository root references the shared guide.
 	const guide = checkAgentGuideImport(cwd);
 	if (!guide.ok) {
 		out.push({
-			id: "claude:guide-import",
+			id: "agent:guide-import",
 			level: "error",
 			message: guide.reason,
 			fix: ensureGuideImport,
@@ -530,7 +530,7 @@ export function exitCodeFor(results) {
 
 /**
  * `nk doctor [--fix]` — report drift from the canonical nk-dev model (scripts,
- * dependencies, oxlint/tsconfig extends, the CLAUDE.md guide import, stale knip
+ * dependencies, oxlint/tsconfig extends, the AGENTS.md guide import, stale knip
  * ignores, forbidden schema-applying drizzle-kit scripts, Prettier leftovers,
  * a missing or thin `ci` script, an unsealed or unmodelled-DDL-carrying migration chain, a
  * page under app/auth/ shadowing a Better Auth endpoint, nk-auth guards bound

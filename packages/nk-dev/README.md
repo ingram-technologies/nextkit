@@ -8,7 +8,7 @@ time, and nothing that ships to production:
 - the shared **oxlint + oxfmt**, **TypeScript**, and **Vitest** config;
 - **knip** (unused dependency / export / file detection), bundled and run by `nk check`;
 - the **oxfmt format-on-commit** git hook (`nextkit-format-staged`);
-- the **AI agent guide** (`guide.md`) imported into a site's `CLAUDE.md`;
+- the **AI agent guide** (`guide.md`) referenced from a site's `AGENTS.md` (or legacy `CLAUDE.md`);
 - **`nk init`**, which scaffolds a site to use all of the above.
 
 It's a single `devDependency` and pulls the toolchain (oxlint, oxfmt, tsc,
@@ -37,7 +37,7 @@ bun install   # the prepare script wires the git hook
 | `tsconfig.json` | `extends` `@ingram-tech/nk-dev/tsconfig/nextjs.json` + the site's own `include`/`paths` |
 | `knip.json` | seed config (knip has no shareable config): gates on dependency/file hygiene, with unused exports/types off (noisy); ignores `@ingram-tech/nk-dev` |
 | `.githooks/pre-commit` + `prepare` script | oxfmt format-on-commit |
-| `CLAUDE.md` | the agent-guide `@import` |
+| `AGENTS.md` | the agent-guide reference (`@import`) |
 
 It also prints a `vitest.config.ts` snippet (`mergeConfig(nextkitTestConfig, {})`
 from `@ingram-tech/nk-dev/vitest`) rather than writing the file. Add it only if
@@ -81,7 +81,7 @@ tsc), so versions stay under your control. nk only orchestrates.
   skips files that already exist.
 - **`nk doctor [--fix]`** — report drift from the canonical nk-dev toolchain
   (superseded deps, config `extends`, package.json scripts, the agent-guide
-  import (from any CLAUDE.md up to the repository root), a stale
+  import (from any `AGENTS.md` or `CLAUDE.md` up to the repository root), a stale
   `.prettierignore`, an unsealed migration chain and the DDL in it drizzle
   can't model, routes in a root `app/` instead of `src/app/`, a page under
   `src/app/auth/` shadowing a Better Auth
@@ -121,7 +121,7 @@ tsc), so versions stay under your control. nk only orchestrates.
   apply → `nk format` + `nk type-check`) and its syntactic-not-semantic limits
   live in the codemod skill, `skills/ts-codemod.md`.
 - **`nk check`** — `oxlint` + `oxfmt --check` + `knip` (only when the repo has a
-  knip config) + the agent-guide import gate (any CLAUDE.md from the site up
+  knip config) + the agent-guide import gate (any `AGENTS.md` or `CLAUDE.md` from the site up
   to the repository root) + the migration seal. The CI gate; runs every
   checker and reports them all before failing.
 - **`nk type-check`** — `next typegen && tsc --noEmit`, with recovery: when

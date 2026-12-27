@@ -43,12 +43,12 @@ export function check() {
 	// config — knip has no shareable config, so absence means "not adopted".
 	const knipFailed = hasKnipConfig() ? runKnip() !== 0 : false;
 	// Keep the site on the shared-guidance channel: if it depends on
-	// @ingram-tech/nk-dev, its CLAUDE.md must @import the guide.
+	// @ingram-tech/nk-dev, its AGENTS.md (or CLAUDE.md) must reference the guide.
 	const guide = checkAgentGuideImport();
 	if (!guide.ok) {
 		console.error(`nk check: ${guide.reason}`);
 		console.error(
-			`  → add \`${GUIDE_IMPORT}\` to your CLAUDE.md (or run \`nk init\`).`,
+			`  → add \`${GUIDE_IMPORT}\` to your AGENTS.md (or run \`nk init\`).`,
 		);
 	}
 	// Applied migrations are immutable. A no-op on sites without a `drizzle/`
