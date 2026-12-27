@@ -73,7 +73,9 @@ Keep the URL namespace honest about **who calls each route**:
     session. App-level (one URL per provider); route to the tenant from the
     payload (team id, installation id, …).
   - **`/internal/worker/<name>` · `/internal/cron/<name>`** — queue drains and
-    scheduled jobs, gated by a shared worker secret (Vercel Cron / queue calls them).
+    scheduled jobs, gated by a shared worker secret (Vercel Cron / queue calls them)
+    checked with `rejectUnlessBearerSecret` from `@ingram-tech/nk-api/bearer`, never a
+    hand-rolled compare.
 
 Rule of thumb: if a human navigates to it, it's a **page** (normal route tree);
 if it's a contract someone else could build on, it's **`/api/…`**; if only this

@@ -217,6 +217,24 @@ const { valid } = verifyHmacSha256({
 if (!valid) throw new HttpError(401, "Invalid webhook signature");
 ```
 
+## Internal route gate (`verifyBearerSecret`)
+
+The shared-secret check for `/internal/worker/*` and `/internal/cron/*`.
+Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; pass every secret a
+caller may use. Unset or blank secrets are skipped, so with none configured the
+gate fails closed.
+
+```ts
+import { rejectUnlessBearerSecret } from "@ingram-tech/nk-api/bearer";
+
+const rejected = rejectUnlessBearerSecret(request, [process.env.CRON_SECRET, env.WORKER_SECRET]);
+if (rejected) return rejected; // 401, or 500 when no secret is configured
+```
+
+`verifyBearerSecret(request, secrets)` is the boolean underneath, for a site
+that shapes its own response. Import from `@ingram-tech/nk-api/bearer` in a site
+without Hono: the root entry pulls in the Hono app factory.
+
 ## Consuming the API (`unwrap`)
 
 `unwrap` awaits a typed call and returns its success body, or throws the
