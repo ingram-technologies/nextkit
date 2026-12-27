@@ -152,6 +152,7 @@ describe("callback", () => {
 			reason: "denied",
 			error: "access_denied",
 			description: null,
+			data: { orgId: "org_1" },
 		});
 		expect(
 			flow.callback(
@@ -162,6 +163,7 @@ describe("callback", () => {
 			reason: "provider_error",
 			error: "server_error",
 			description: "down",
+			data: { orgId: "org_1" },
 		});
 		expect(
 			flow.callback(
@@ -172,7 +174,11 @@ describe("callback", () => {
 
 	it("requires a code unless told otherwise", () => {
 		const request = returnFrom(startFlow(), "installation_id=7");
-		expect(flow.callback(request)).toEqual({ ok: false, reason: "missing_code" });
+		expect(flow.callback(request)).toEqual({
+			ok: false,
+			reason: "missing_code",
+			data: { orgId: "org_1" },
+		});
 		const result = flow.callback(request, { requireCode: false });
 		expect(result).toMatchObject({ ok: true, code: null });
 		expect(result.ok && result.params.get("installation_id")).toBe("7");

@@ -34,17 +34,21 @@ export type ConnectStartParams<TData> = {
 	respond?: (authorizeUrl: string) => Response;
 } & (undefined extends TData ? { data?: TData } : { data: TData });
 
-export type ConnectCallbackFailure =
+export type ConnectCallbackFailure<TData = unknown> =
 	/** No flow cookie, a forged or expired one, or a `state` that does not match it. */
 	| { ok: false; reason: "invalid_state" }
-	/** The user declined (`error=access_denied`), or the provider reported another error. */
+	/**
+	 * The user declined (`error=access_denied`), or the provider reported another
+	 * error. `state` was verified, so `data` is the flow's, for the landing page.
+	 */
 	| {
 			ok: false;
 			reason: "denied" | "provider_error";
 			error: string;
 			description: string | null;
+			data: TData;
 	  }
-	| { ok: false; reason: "missing_code" };
+	| { ok: false; reason: "missing_code"; data: TData };
 
 export interface ConnectCallbackSuccess<TData, TCode> {
 	ok: true;
@@ -56,7 +60,7 @@ export interface ConnectCallbackSuccess<TData, TCode> {
 
 export type ConnectCallbackResult<TData, TCode = string> =
 	| ConnectCallbackSuccess<TData, TCode>
-	| ConnectCallbackFailure;
+	| ConnectCallbackFailure<TData>;
 
 export interface ConnectFlow<TData> {
 	/** Start leg: set the flow cookie and send the user to the provider. */
@@ -217,11 +221,12 @@ export const defineConnectFlow = <TData = undefined>(
 				reason: error === "access_denied" ? "denied" : "provider_error",
 				error,
 				description: params.get("error_description"),
+				data: flow.data,
 			};
 		}
 		const code = params.get("code");
 		if (!code && !callbackOptions) {
-			return { ok: false, reason: "missing_code" };
+			return { ok: false, reason: "missing_code", data: flow.data };
 		}
 		return { ok: true, code, data: flow.data, params };
 	}

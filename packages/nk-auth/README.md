@@ -484,7 +484,9 @@ return acmeConnect.redirect("/settings?connected=acme");
 
 A failed callback says why: `invalid_state` (no cookie, a forged or expired one,
 or a mismatched `state`), `denied` (`error=access_denied`), `provider_error`
-(with `error` and `description`), or `missing_code`. Pass `{ requireCode: false }`
+(with `error` and `description`), or `missing_code`. Past `invalid_state` the
+cookie is genuine, so those failures carry the flow's `data` too, for landing the
+user back where they started. Pass `{ requireCode: false }`
 for a callback with no code, such as a GitHub App install, and read the extras
 from `result.params`. `start` takes `respond` to return something other than a
 redirect, such as `Response.json({ url })` for a flow started by `fetch`, and
