@@ -235,49 +235,6 @@ if (rejected) return rejected; // 401, or 500 when no secret is configured
 that shapes its own response. Import from `@ingram-tech/nk-api/bearer` in a site
 without Hono: the root entry pulls in the Hono app factory.
 
-## Connector handshake (`defineConnectFlow`)
-
-The outbound OAuth or app-install handshake on
-`/internal/connect/<provider>/{start,callback}`, where the app is the provider's
-client. One flow per provider binds a random `state`, and whatever the callback
-needs, to the browser in a signed, httpOnly cookie scoped to
-`/internal/connect/<provider>`. The callback checks the returned `state` against
-that cookie before it trusts anything else in the query, and every response
-built through the flow clears the cookie.
-
-```ts
-import { createPkce, defineConnectFlow } from "@ingram-tech/nk-api/connect";
-
-export const acmeConnect = defineConnectFlow({
-	provider: "acme",
-	secret: authSecret, // a string, or a function read per request
-	data: z.object({ orgId: z.string(), verifier: z.string() }),
-});
-
-// start/route.ts: gate the session, then
-const pkce = createPkce();
-return acmeConnect.start({
-	data: { orgId: org.id, verifier: pkce.verifier },
-	authorizeUrl: (state) => acmeAuthorizeUrl({ state, challenge: pkce.challenge }),
-});
-
-// callback/route.ts
-const result = acmeConnect.callback(request);
-if (!result.ok) return acmeConnect.redirect(`/settings?error=${result.reason}`);
-// Re-check the session and permission on result.data.orgId: the cookie proves
-// where the flow started, not that the user may still connect.
-await storeAcme(result.data.orgId, await exchange(result.code, result.data.verifier));
-return acmeConnect.redirect("/settings?connected=acme");
-```
-
-A failed callback says why: `invalid_state` (no cookie, a forged or expired one,
-or a mismatched `state`), `denied` (`error=access_denied`), `provider_error`
-(with `error` and `description`), or `missing_code`. Pass `{ requireCode: false }`
-for a callback with no code, such as a GitHub App install, and read the extras
-from `result.params`. `start` takes `respond` to return something other than a
-redirect, such as `Response.json({ url })` for a flow started by `fetch`. The
-subpath needs no Hono.
-
 ## Consuming the API (`unwrap`)
 
 `unwrap` awaits a typed call and returns its success body, or throws the

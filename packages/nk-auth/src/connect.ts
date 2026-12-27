@@ -4,6 +4,7 @@
  * the token exchange and storage stay in the site. See the README for usage.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { authSecret } from "./keys.js";
 
 const DEFAULT_MAX_AGE_SECONDS = 15 * 60;
 const PROVIDER_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
@@ -16,8 +17,8 @@ export interface ConnectDataSchema<TData> {
 export interface ConnectFlowOptions<TData> {
 	/** Lowercase provider key; names the cookie and scopes its signature. */
 	provider: string;
-	/** Signing key for the flow cookie (the site's auth secret will do). */
-	secret: string | (() => string);
+	/** Signing key for the flow cookie. Default `authSecret()`, read per request. */
+	secret?: string | (() => string);
 	/** Validates the data the start leg stored. Omit for a flow that carries none. */
 	data?: ConnectDataSchema<TData>;
 	/** Cookie path, which must cover the callback. Default `/internal/connect/<provider>`. */
@@ -133,7 +134,9 @@ export const defineConnectFlow = <TData = undefined>(
 
 	const sign = (payload: string) => {
 		const secret =
-			typeof options.secret === "function" ? options.secret() : options.secret;
+			typeof options.secret === "function"
+				? options.secret()
+				: (options.secret ?? authSecret());
 		if (!secret) throw new Error(`Connect flow ${provider} has no signing secret`);
 		return base64url(
 			createHmac("sha256", secret)

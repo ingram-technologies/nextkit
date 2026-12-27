@@ -198,6 +198,16 @@ describe("defineConnectFlow", () => {
 		expect(() => defineConnectFlow({ provider: "Acme Co", secret: "s" })).toThrow();
 	});
 
+	it("signs with BETTER_AUTH_SECRET by default", () => {
+		vi.stubEnv("BETTER_AUTH_SECRET", "a".repeat(32));
+		const signed = defineConnectFlow({ provider: "acme" });
+		const started = startFlow(signed.start);
+		expect(signed.callback(returnFrom(started)).ok).toBe(true);
+		vi.stubEnv("BETTER_AUTH_SECRET", "b".repeat(32));
+		expect(signed.callback(returnFrom(started))).toEqual(INVALID_STATE);
+		vi.unstubAllEnvs();
+	});
+
 	it("fails closed without a secret", () => {
 		const unsigned = defineConnectFlow({ provider: "acme", secret: () => "" });
 		expect(() =>

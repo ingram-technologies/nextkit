@@ -448,6 +448,50 @@ the client (`apiKeyClient()` from `@better-auth/api-key/client`). They require
 a session, act only on the signed-in user's own keys, and refuse
 `permissions` and the rate-limit fields; `metadata` is accepted.
 
+## Connector OAuth (`/internal/connect`)
+
+The other direction from sign-in: the app as a provider's OAuth client (or app
+installer) on `/internal/connect/<provider>/{start,callback}`. One flow per
+provider binds a random `state`, and whatever the callback needs, to the browser
+in a cookie signed with `BETTER_AUTH_SECRET` (via `authSecret()`), httpOnly and
+scoped to `/internal/connect/<provider>`. The callback checks the returned
+`state` against that cookie before it trusts anything else in the query, and
+every response built through the flow clears the cookie, so a flow is single-use.
+
+```ts
+import { createPkce, defineConnectFlow } from "@ingram-tech/nk-auth/connect";
+
+export const acmeConnect = defineConnectFlow({
+	provider: "acme",
+	data: z.object({ orgId: z.string(), verifier: z.string() }),
+});
+
+// start/route.ts: gate the session, then
+const pkce = createPkce();
+return acmeConnect.start({
+	data: { orgId: org.id, verifier: pkce.verifier },
+	authorizeUrl: (state) => acmeAuthorizeUrl({ state, challenge: pkce.challenge }),
+});
+
+// callback/route.ts
+const result = acmeConnect.callback(request);
+if (!result.ok) return acmeConnect.redirect(`/settings?error=${result.reason}`);
+// Re-check the session and permission on result.data.orgId: the cookie proves
+// where the flow started, not that the user may still connect.
+await storeAcme(result.data.orgId, await exchange(result.code, result.data.verifier));
+return acmeConnect.redirect("/settings?connected=acme");
+```
+
+A failed callback says why: `invalid_state` (no cookie, a forged or expired one,
+or a mismatched `state`), `denied` (`error=access_denied`), `provider_error`
+(with `error` and `description`), or `missing_code`. Pass `{ requireCode: false }`
+for a callback with no code, such as a GitHub App install, and read the extras
+from `result.params`. `start` takes `respond` to return something other than a
+redirect, such as `Response.json({ url })` for a flow started by `fetch`, and
+`path` only for a callback still registered outside `/internal/connect`.
+Sessions, permissions, the token exchange and where the connection is stored
+stay in the site.
+
 ## 2. Configure the server
 
 Your app calls `betterAuth` itself and spreads in the presets, which keeps full

@@ -1,7 +1,7 @@
 {
 	"name": "@ingram-tech/nk-api",
 	"version": "0.6.0",
-	"description": "The Ingram HTTP API seam: a Hono + zod-openapi app factory, a single error envelope, an auth-middleware factory, and Next.js + typed-client adapters, plus Hono-free /internal route helpers (bearer gate, connector handshake).",
+	"description": "The Ingram HTTP API seam: a Hono + zod-openapi app factory, a single error envelope, an auth-middleware factory, and Next.js + typed-client adapters — the standard alternative to auto-generated REST APIs.",
 	"license": "MIT",
 	"type": "module",
 	"repository": {
@@ -34,10 +34,6 @@
 		"./bearer": {
 			"types": "./dist/bearer.d.ts",
 			"import": "./dist/bearer.js"
-		},
-		"./connect": {
-			"types": "./dist/connect.d.ts",
-			"import": "./dist/connect.js"
 		}
 	},
 	"scripts": {
@@ -51,14 +47,6 @@
 	"peerDependencies": {
 		"@hono/zod-openapi": ">=1.4.0",
 		"hono": ">=4.12.0"
-	},
-	"peerDependenciesMeta": {
-		"@hono/zod-openapi": {
-			"optional": true
-		},
-		"hono": {
-			"optional": true
-		}
 	},
 	"devDependencies": {
 		"@hono/zod-openapi": "^1.6.5",

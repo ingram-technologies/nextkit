@@ -68,7 +68,7 @@ Keep the URL namespace honest about **who calls each route**:
     provider; **`callback` is the URL you register with the provider** — it
     finishes the exchange/records the install and redirects the user back into the
     app. e.g. `/internal/connect/slack/callback`, `/internal/connect/github/callback`.
-    Both legs go through one `defineConnectFlow` from `@ingram-tech/nk-api/connect`
+    Both legs go through one `defineConnectFlow` from `@ingram-tech/nk-auth/connect`
     (signed state cookie, single use), never a hand-rolled state or a state that
     carries the org or user unsigned.
   - **`/internal/webhooks/<provider>`** — inbound provider webhooks (Slack,
