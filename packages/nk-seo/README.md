@@ -73,7 +73,10 @@ Every builder returns a typed node (`FaqPageNode`, `ArticleNode`, …), so the
 shape survives past the call site. `<JsonLd data={...} />` accepts a single node
 or an array (e.g. `[organization(org), website(site)]` on the homepage), and
 escapes `<` on serialization so CMS-sourced strings can't break out of the
-`<script>` tag.
+`<script>` tag. An array is written as one document, `{ "@context":
+"https://schema.org", "@graph": [...] }`, rather than a bare top-level array:
+both are valid JSON-LD, but readers that take `@context` off the parsed document
+fail on an array.
 
 ### Properties the builders don't cover
 

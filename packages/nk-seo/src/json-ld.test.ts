@@ -24,4 +24,35 @@ describe("serializeJsonLd", () => {
 		const data = { q: "</script>", t: `x${String.fromCharCode(0x2028)}y` };
 		expect(JSON.parse(serializeJsonLd(data))).toEqual(data);
 	});
+
+	it("writes several nodes as one @graph document under a shared @context", () => {
+		const out = JSON.parse(
+			serializeJsonLd([
+				{ "@context": "https://schema.org", "@type": "WebSite", name: "Acme" },
+				{
+					"@context": "https://schema.org",
+					"@type": "Organization",
+					name: "Acme",
+				},
+			]),
+		);
+		expect(out).toEqual({
+			"@context": "https://schema.org",
+			"@graph": [
+				{ "@type": "WebSite", name: "Acme" },
+				{ "@type": "Organization", name: "Acme" },
+			],
+		});
+	});
+
+	it("keeps a node's own context when it is not schema.org", () => {
+		const custom = { "@context": "https://example.com/ns", "@type": "Thing" };
+		const out = JSON.parse(serializeJsonLd([custom, { "@type": "WebSite" }]));
+		expect(out["@graph"]).toEqual([custom, { "@type": "WebSite" }]);
+	});
+
+	it("leaves a single node as it is", () => {
+		const node = { "@context": "https://schema.org", "@type": "FAQPage" };
+		expect(JSON.parse(serializeJsonLd(node))).toEqual(node);
+	});
 });
