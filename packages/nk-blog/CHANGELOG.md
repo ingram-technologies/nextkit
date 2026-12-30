@@ -1,5 +1,12 @@
 # @ingram-tech/nk-blog
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [4b61f7d]
+  - @ingram-tech/nk-seo@0.12.0
+
 ## 0.2.3
 
 ### Patch Changes
