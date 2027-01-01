@@ -1,5 +1,13 @@
 # @ingram-tech/nk-auth
 
+## 0.39.0
+
+### Minor Changes
+
+- `signupEmailPolicy()` also refuses reserved domains that can never receive
+  mail: `example.com`/`.net`/`.org` and the `.example`, `.invalid`, `.local`,
+  `.localhost` and `.test` TLDs.
+
 ## 0.38.0
 
 ### Minor Changes

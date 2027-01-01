@@ -629,7 +629,8 @@ fails nk-auth's build rather than quietly disabling your mail.
 ## Sign-up address policy
 
 Every site that opens accounts by email installs `signupEmailPolicy()`. It
-refuses disposable domains (the community
+refuses reserved names that can never receive mail (`example.org`, `*.test`,
+`*.invalid`) and disposable domains (the community
 [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)
 list) on `/sign-up/email` and `/change-email` with a `400` whose message says
 why. A throwaway inbox makes every per-account limit (a trial credit, a quota, a

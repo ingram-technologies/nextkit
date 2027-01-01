@@ -49,6 +49,17 @@ describe("signupEmailPolicy", () => {
 		});
 	});
 
+	it("refuses a reserved domain that can never receive mail", async () => {
+		for (const domain of ["example.org", "mail.example.com", "acme.test"]) {
+			await expect(
+				signUp(makeAuth(), `${crypto.randomUUID()}@${domain}`),
+			).rejects.toMatchObject({
+				statusCode: 400,
+				body: { message: "Use an email address that can receive mail." },
+			});
+		}
+	});
+
 	it("admits a permanent address", async () => {
 		const email = `${crypto.randomUUID()}@ingram.tech`;
 		const { user } = await signUp(makeAuth(), email);

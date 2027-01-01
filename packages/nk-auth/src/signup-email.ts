@@ -3,7 +3,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { isDisposableEmailDomain } from "disposable-email-domains-js";
 
 /**
- * Which addresses may open an account. Disposable domains are refused: an inbox
+ * Which addresses may open an account. Reserved names that can never receive
+ * mail (`example.org`, `*.test`) are refused, and so are disposable domains: an inbox
  * anyone can mint in a second makes every per-account limit (a trial credit, a
  * quota, a ban) free to reset. The list is the community
  * [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)
@@ -21,9 +22,22 @@ const domainOf = (email: string): string =>
 		.trim()
 		.toLowerCase();
 
-/** Why `email` may not be an account's address at all, or null when it may. */
+/** Names reserved so they can never receive mail: RFC 2606's example
+ *  second-level domains and the special-use TLDs of RFCs 2606, 6761 and 6762. */
+const RESERVED_DOMAINS = new Set(["example.com", "example.net", "example.org"]);
+const RESERVED_TLDS = new Set(["example", "invalid", "local", "localhost", "test"]);
+
+const isReservedDomain = (domain: string): boolean =>
+	RESERVED_DOMAINS.has(domain) ||
+	[...RESERVED_DOMAINS].some((d) => domain.endsWith(`.${d}`)) ||
+	RESERVED_TLDS.has(domain.slice(domain.lastIndexOf(".") + 1));
+
+/** Why `email` may not be an account's address at all, or null when it may:
+ *  its domain can never receive mail, or it is a disposable inbox. */
 export function disposableEmailRefusal(email: string): string | null {
-	return isDisposableEmailDomain(domainOf(email))
+	const domain = domainOf(email);
+	if (isReservedDomain(domain)) return "Use an email address that can receive mail.";
+	return isDisposableEmailDomain(domain)
 		? "Use a permanent email address, not a disposable one."
 		: null;
 }
