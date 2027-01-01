@@ -1,5 +1,13 @@
 # @ingram-tech/nk-auth
 
+## 0.38.0
+
+### Minor Changes
+
+- Add `signupEmailPolicy()` (`@ingram-tech/nk-auth/signup-email`): refuses
+  disposable email domains on sign-up and email change, optionally sends Gmail
+  through Google. Server-side `auth.api.signUpEmail` calls are covered too.
+
 ## 0.37.0
 
 ### Minor Changes

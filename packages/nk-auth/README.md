@@ -626,6 +626,32 @@ moving. `makeEmailSenders` exists to keep you off that path; `options.ts` pins
 all three names to the real Better Auth option types, so an upstream rename
 fails nk-auth's build rather than quietly disabling your mail.
 
+## Sign-up address policy
+
+Every site that opens accounts by email installs `signupEmailPolicy()`. It
+refuses disposable domains (the community
+[disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)
+list) on `/sign-up/email` and `/change-email` with a `400` whose message says
+why. A throwaway inbox makes every per-account limit (a trial credit, a quota, a
+ban) free to reset.
+
+```ts
+import { signupEmailPolicy } from "@ingram-tech/nk-auth/signup-email";
+
+betterAuth({
+	plugins: [signupEmailPolicy({ gmailViaGoogle: true })],
+});
+```
+
+`gmailViaGoogle` also refuses Gmail password sign-ups, so Gmail accounts come
+through Google, which returns the canonical address and lands every `+`/dot
+variant on one user. Set it only where sign-up offers Google.
+
+The hook runs on server-side `auth.api.signUpEmail` calls too, so an API sign-up
+that provisions through Better Auth is covered without a second check. For a
+message before the request, call `passwordSignupRefusal(email)` or
+`disposableEmailRefusal(email)` directly.
+
 ## 3. Query data with RLS intact
 
 Data access lives in [`@ingram-tech/nk-db`](../nk-db), not here. Query over the
