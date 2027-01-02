@@ -21,6 +21,7 @@
 		"nextkit/satori-css": "warn",
 		"nextkit/no-server-env-in-client": "error",
 		"nextkit/no-sql-array-cast": "error",
+		"nextkit/no-unqualified-column-in-select-subquery": "error",
 		"nextkit/no-unvalidated-request-body": "error",
 		"nextkit/no-hand-rolled-redirect-check": "error",
 		"no-unused-vars": "warn",

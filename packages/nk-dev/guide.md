@@ -186,7 +186,11 @@ internal plumbing — forms included — under `/api/`.
 - **Database and SQL safety:** never fire-and-forget DB mutations (check every
   insert/update/delete result). Always alias tables and qualify column names in
   raw SQL (migrations, RPCs, queries) so correlated subqueries cannot silently
-  resolve against the wrong table.
+  resolve against the wrong table. That includes a Drizzle `sql` subquery in a
+  single-table `.select({...})` or `.returning({...})`: Drizzle renders its
+  interpolated columns without their table, so write the outer column
+  qualified in the SQL text (`nextkit/no-unqualified-column-in-select-subquery`
+  flags it).
 - **Clean switches:** delete replaced paths in the same change. Avoid
   compat/transition windows or dual-form wire acceptance unless requested.
   After mechanical codemods, verify declarations structurally against the
