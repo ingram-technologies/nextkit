@@ -1,6 +1,6 @@
 {
 	"name": "@ingram-tech/nk-auth",
-	"version": "0.39.0",
+	"version": "0.40.0",
 	"description": "The Ingram Better Auth foundation: composable presets (org, dual-shape JWT, active-org hooks, pg pool) for Next.js sites.",
 	"license": "MIT",
 	"type": "module",
@@ -91,6 +91,10 @@
 		"./signup-email": {
 			"types": "./dist/signup-email.d.ts",
 			"import": "./dist/signup-email.js"
+		},
+		"./signup-bot": {
+			"types": "./dist/signup-bot.d.ts",
+			"import": "./dist/signup-bot.js"
 		},
 		"./migrations/*": "./migrations/*",
 		"./package.json": "./package.json"

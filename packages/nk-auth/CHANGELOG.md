@@ -1,5 +1,13 @@
 # @ingram-tech/nk-auth
 
+## 0.40.0
+
+### Minor Changes
+
+- Add `signupBotCheck({ check })` (`@ingram-tech/nk-auth/signup-bot`): refuses
+  an HTTP sign-up a bot check (nk-forms' `checkBot`, Vercel BotID) flags, with a
+  403. Server-side `auth.api.signUpEmail` calls are not checked.
+
 ## 0.39.0
 
 ### Minor Changes

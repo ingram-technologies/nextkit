@@ -653,6 +653,32 @@ that provisions through Better Auth is covered without a second check. For a
 message before the request, call `passwordSignupRefusal(email)` or
 `disposableEmailRefusal(email)` directly.
 
+## Sign-up bot check
+
+`signupBotCheck({ check })` refuses an HTTP sign-up (`/sign-up/email`) that a
+bot check flags, with a `403`. Scripted sign-ups call the endpoint directly; a
+browser on the site's sign-up page carries the signal an invisible check reads.
+Pass nk-forms' Vercel BotID wrapper:
+
+```ts
+import { checkBot } from "@ingram-tech/nk-forms";
+import { signupBotCheck } from "@ingram-tech/nk-auth/signup-bot";
+
+betterAuth({ plugins: [signupBotCheck({ check: checkBot })] });
+```
+
+Protect the same path on the client, or every real sign-up reads as a bot:
+
+```ts
+// instrumentation-client.ts
+initBotId({ protect: [{ path: "/auth/sign-up/email", method: "POST" }] });
+```
+
+Server-side `auth.api.signUpEmail` calls are not checked: they carry no browser
+signal, and a form handler or API sign-up guards itself. `checkBot` lets
+everything through off Vercel and when `botid` is missing, so confirm a scripted
+sign-up gets the `403` once deployed.
+
 ## 3. Query data with RLS intact
 
 Data access lives in [`@ingram-tech/nk-db`](../nk-db), not here. Query over the
